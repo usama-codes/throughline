@@ -269,3 +269,15 @@ def test_a_convex_schema_field_reaches_code_using_that_table(repo):
         ('db.insert("goals", { amount: 1 });', 1),
         ("db.patch(goal._id, { amount: 2 });", 1),
     ]
+
+
+def test_a_convex_call_says_it_crosses_the_network(repo):
+    """Why: "contribute is used to work out contribute" is what the plain reason says for the usual naming."""
+    repo.file("convex/_generated/api.d.ts", "export declare const api: any;\n")
+    repo.file("convex/goals.ts", "declare const mutation: any;\nexport const contribute = mutation({});\n")
+    repo.file(
+        "hook.ts",
+        'import { api } from "./convex/_generated/api";\ndeclare const useMutation: any;\nexport const contribute = useMutation(api.goals.contribute);\n',
+    )
+    effects = repo.result("convex/goals.ts", "export const contribute")["effects"]
+    assert effects[0]["reason"] == "contribute is called here through Convex"

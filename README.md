@@ -6,8 +6,10 @@ Pick a line of code and Throughline shows what a change there could affect, step
 by step, from the database to the button on screen. Every step links to a real
 file and line and says why it is there.
 
-> **Status: early.** Ripple works from the terminal. The web app is being built.
-> Trace and Ask are next.
+![A change to one line of convex/goals.ts, followed through a hook to a button on the goals page](docs/images/ripple.png)
+
+> **Status: early.** Ripple works, in the web app and the terminal. Trace and Ask
+> are next. There is no public demo yet.
 
 ## What it does
 
@@ -53,9 +55,15 @@ Needs Python 3.12, Node.js, [uv](https://docs.astral.sh/uv/) and Linux or macOS.
 
 ```bash
 uv sync
-uv run throughline add path/to/repo
-uv run throughline ripple <repo-name> convex/goals.ts 148
+uv run throughline add path/to/repo     # analyse a repo, about a minute
+uv run throughline serve                # start the API, and leave it running
+
+cd web                                  # in a second terminal
+npm install
+npm run build && npm start              # then open http://localhost:3000
 ```
+
+Or stay in the terminal: `uv run throughline ripple <repo> convex/goals.ts 148`
 
 The analysed repo is only read. Its code is never run.
 
@@ -66,8 +74,9 @@ Throughline is a fork of [CodeBoarding](https://github.com/CodeBoarding/CodeBoar
 
 | From CodeBoarding | Built for Throughline |
 |---|---|
-| The analysis engine: finds functions and who calls whom | `throughline/`: network links, database steps, Ripple |
-| Everything outside the folders on the right | `evals/`: answer keys and scoring |
+| The analysis engine: finds functions and who calls whom | `throughline/`: network links, database steps, Ripple, the API |
+| Everything outside the folders on the right | `web/`: the web app |
+| | `evals/`: answer keys and scoring |
 | | `feasibility/`, `tests/throughline/`, `docs/decisions/` |
 
 CodeBoarding's usage tracking is **off** here unless you turn it on; see

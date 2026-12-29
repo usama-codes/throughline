@@ -137,7 +137,7 @@ function spread({ name, because, distance, confidence, setters }) {
   const owner = path.relative(repo, fileName).split(path.sep).join("/");
   if (!isTopLevel(name)) return;
   for (const call of convexCalls.get(`${owner}#${label(name)}`) || []) {
-    reach(call, name, because, distance, confidence);
+    reach(call, name, because, distance, confidence, `${label(name)} is called here through Convex`);
   }
   for (const link of question.links) {
     if (link.handler.file !== owner || link.handler.name !== label(name)) continue;

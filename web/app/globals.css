@@ -1,0 +1,487 @@
+/* The "red thread" that runs through a story is the one bright thing here; everything else stays quiet. */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#e8eef0, #0f181d);
+  --surface: light-dark(#fbfcfc, #162228);
+  --ink: light-dark(#13212a, #e3ebee);
+  --muted: light-dark(#52636c, #9aabb3);
+  --line: light-dark(#ccd7db, #2a3a42);
+  --thread: light-dark(#bf1650, #ff6b93);
+  --tint: light-dark(#fbe6ed, #3a1c28);
+  --test: light-dark(#0f6b62, #5cc4b5);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 0.9375rem/1.5 var(--text), sans-serif;
+}
+
+h1,
+h2,
+.wordmark {
+  font-family: var(--display), sans-serif;
+}
+
+code,
+.where,
+.path {
+  font-family: var(--mono), monospace;
+}
+
+a {
+  color: inherit;
+}
+
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--thread);
+  outline-offset: 2px;
+}
+
+.wordmark {
+  font-weight: 800;
+  text-decoration: none;
+  letter-spacing: -0.01em;
+}
+
+.notice {
+  padding: 0.75rem 1rem;
+  background: var(--tint);
+  border-radius: 6px;
+  max-width: 60ch;
+}
+
+.invite {
+  color: var(--muted);
+  max-width: 40ch;
+}
+
+/* Knots are places. A thread joins them only where one leads to the next. Solid when proven, dashed when likely. */
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.knot {
+  --style: solid;
+  position: relative;
+  padding: 0 0 1rem 1.5rem;
+}
+
+.knot.likely {
+  --style: dashed;
+}
+
+.thread .knot::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 0.7rem;
+  bottom: -0.7rem;
+  border-left: 2px var(--style) var(--thread);
+}
+
+.thread .knot:last-child::before {
+  display: none;
+}
+
+.knot::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.35rem;
+  width: 12px;
+  height: 12px;
+  border: 2px var(--style) var(--thread);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.reason,
+.where {
+  display: block;
+}
+
+.where {
+  font-size: 0.75rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* Home */
+.home {
+  min-height: 100dvh;
+  max-width: 68rem;
+  margin: auto;
+  padding: 3rem 1.5rem;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 4rem;
+  align-items: center;
+}
+
+.home h1 {
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  margin: 1.5rem 0 1rem;
+  text-wrap: balance;
+}
+
+.home .lead {
+  font-size: 1.125rem;
+  color: var(--muted);
+  max-width: 42ch;
+}
+
+.home h2 {
+  font-size: 1rem;
+  margin: 2.5rem 0 0.75rem;
+}
+
+.repos {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.repos a {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.repos a:hover {
+  border-color: var(--thread);
+}
+
+.repos span {
+  color: var(--muted);
+}
+
+.example {
+  padding: 1.5rem;
+  background: var(--surface);
+  border-radius: 10px;
+}
+
+.example figcaption {
+  color: var(--muted);
+  margin-bottom: 1.25rem;
+}
+
+.example .knot {
+  padding-bottom: 1.75rem;
+}
+
+.example .knot:first-child::after {
+  background: var(--thread);
+}
+
+.example .knot:last-child {
+  padding-bottom: 0;
+}
+
+.stop {
+  padding: 3rem 1.5rem;
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+/* Workspace */
+.workspace {
+  height: 100dvh;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 15rem minmax(0, 1fr) 24rem;
+}
+
+.bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.bar h1 {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.files {
+  overflow: auto;
+  padding: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.files input {
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  margin-bottom: 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.files ul ul {
+  padding-left: 0.75rem;
+}
+
+.files summary,
+.file {
+  display: block;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.files summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.files summary::before {
+  content: "›";
+  display: inline-block;
+  width: 0.8rem;
+}
+
+.files details[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.file {
+  text-decoration: none;
+}
+
+.files summary:hover,
+.file:hover {
+  background: var(--line);
+}
+
+.file[aria-current] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.reader {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface);
+  border-inline: 1px solid var(--line);
+}
+
+.reader > .invite,
+.reader > .notice {
+  margin: 1.5rem;
+}
+
+.path {
+  padding: 0.6rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.lines {
+  flex: 1;
+  overflow: auto;
+  padding: 0.5rem 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.line {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  cursor: pointer;
+  background: var(--fill, transparent);
+}
+
+.line:hover {
+  background: var(--ground);
+}
+
+.line.current {
+  background: var(--tint);
+}
+
+.line a {
+  flex: none;
+  width: 3.75rem;
+  padding-right: 1rem;
+  text-align: right;
+  color: var(--muted);
+  text-decoration: none;
+  font-family: var(--mono), monospace;
+  font-variant-numeric: tabular-nums;
+  border-left: 4px solid var(--mark, transparent);
+  user-select: none;
+}
+
+.line code {
+  white-space: pre;
+  padding-right: 1rem;
+  min-height: 1.6em;
+}
+
+@media (prefers-color-scheme: dark) {
+  .line code span {
+    color: var(--shiki-dark) !important;
+  }
+}
+
+.panel {
+  overflow: auto;
+  padding: 1rem;
+  background: var(--surface);
+}
+
+.panel h2 {
+  font-size: 0.875rem;
+  font-weight: 700;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.start {
+  display: block;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--thread);
+  color: var(--surface);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.start code,
+.knot code {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.summary,
+.start + .invite {
+  margin-top: 0.75rem;
+}
+
+.route {
+  margin-top: 1rem;
+  padding: 0.25rem 1rem 0;
+  border: 1px solid var(--thread);
+  border-radius: 8px;
+}
+
+.route .knot::after,
+.knot:has([aria-current])::after {
+  background: var(--thread);
+}
+
+.knot a {
+  display: block;
+  margin: -0.25rem -0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.knot a:hover,
+.panel > section:not(.route) .knot a[aria-current] {
+  background: var(--ground);
+}
+
+.knot em {
+  font-style: normal;
+  font-size: 0.75rem;
+  color: var(--thread);
+}
+
+.tests {
+  --thread: var(--test);
+}
+
+.limits {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.limits summary {
+  cursor: pointer;
+}
+
+.limits p {
+  margin-top: 0.5rem;
+}
+
+.following {
+  padding-left: 1rem;
+  border-left: 2px dashed var(--thread);
+  animation: pull 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pull {
+  to {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .following {
+    animation: none;
+  }
+}
+
+@media (max-width: 60rem) {
+  .home {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+
+  .workspace {
+    height: auto;
+    display: block;
+  }
+
+  .files {
+    max-height: 35dvh;
+  }
+
+  .reader {
+    border-block: 1px solid var(--line);
+    border-inline: 0;
+  }
+
+  .lines {
+    max-height: 55dvh;
+  }
+}

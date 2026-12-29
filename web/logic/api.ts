@@ -1,0 +1,28 @@
+import "server-only";
+import type { Ripple } from "./ripple";
+
+export type Repo = { id: string; name: string; files: number };
+export type Answer<T> = { ok: true; data: T } | { ok: false; message: string };
+
+const API = process.env.THROUGHLINE_API ?? "http://127.0.0.1:8000";
+
+export const getRepos = () => ask<Repo[]>("/repos");
+export const getFiles = (repo: string) => ask<string[]>(`/repos/${encodeURIComponent(repo)}/files`);
+export const getFile = (repo: string, path: string) =>
+  ask<{ path: string; text: string }>(`/repos/${encodeURIComponent(repo)}/file?${new URLSearchParams({ path })}`);
+export const getRipple = (repo: string, file: string, line: number) =>
+  ask<Ripple>(`/repos/${encodeURIComponent(repo)}/ripple?${new URLSearchParams({ file, line: String(line) })}`);
+
+/** Only the Next.js server calls this, so the Python API never has to be public. */
+async function ask<T>(path: string): Promise<Answer<T>> {
+  let response: Response;
+  try {
+    response = await fetch(API + path, { cache: "no-store" });
+  } catch {
+    return { ok: false, message: "The analysis service is not running. Start it with: uv run throughline serve" };
+  }
+  const body = await response.json().catch(() => null);
+  if (response.ok) return { ok: true, data: body as T };
+  const detail = body?.detail;
+  return { ok: false, message: typeof detail === "string" ? detail : "The analysis service could not answer that." };
+}
