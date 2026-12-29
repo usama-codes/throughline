@@ -19,3 +19,9 @@ test("nonsense in the address is ignored", () => {
   expect(readPlace({ file: ["a.ts", "b.ts"], line: "x", change: "a.ts:-2" })).toEqual({ file: "a.ts" });
   expect(readPlace({ change: "nocolon" })).toEqual({});
 });
+
+test("a link keeps the trace being followed", () => {
+  const href = hrefTo("shop", { file: "a.ts", line: 2, trace: { file: "b.ts", line: 9 } });
+  const query = Object.fromEntries(new URL(href, "http://x").searchParams);
+  expect(readPlace(query)).toEqual({ file: "a.ts", line: 2, trace: { file: "b.ts", line: 9 } });
+});

@@ -6,9 +6,9 @@ import { hrefTo } from "@/logic/place";
 import type { Site } from "@/logic/ripple";
 import { buildTree, type TreeNode } from "@/logic/tree";
 
-type Props = { repo: string; files: string[]; open?: string; change?: Site };
+type Props = { repo: string; files: string[]; open?: string; change?: Site; trace?: Site };
 
-export function FileList({ repo, files, open, change }: Props) {
+export function FileList({ repo, files, open, change, trace }: Props) {
   const [filter, setFilter] = useState("");
   const tree = useMemo(() => buildTree(files), [files]);
   const wanted = filter.trim().toLowerCase();
@@ -16,7 +16,7 @@ export function FileList({ repo, files, open, change }: Props) {
 
   const link = (path: string, name: string) => (
     <Link
-      href={hrefTo(repo, { file: path, change })}
+      href={hrefTo(repo, { file: path, change, trace })}
       prefetch={false}
       className="file"
       aria-current={path === open ? "page" : undefined}

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Ripple } from "./ripple";
+import type { Action, Trace } from "./trace";
 
 export type Repo = { id: string; name: string; files: number };
 export type Answer<T> = { ok: true; data: T } | { ok: false; message: string };
@@ -12,6 +13,10 @@ export const getFile = (repo: string, path: string) =>
   ask<{ path: string; text: string }>(`/repos/${encodeURIComponent(repo)}/file?${new URLSearchParams({ path })}`);
 export const getRipple = (repo: string, file: string, line: number) =>
   ask<Ripple>(`/repos/${encodeURIComponent(repo)}/ripple?${new URLSearchParams({ file, line: String(line) })}`);
+
+export const getActions = (repo: string) => ask<{ actions: Action[] }>(`/repos/${encodeURIComponent(repo)}/actions`);
+export const getTrace = (repo: string, file: string, line: number) =>
+  ask<Trace>(`/repos/${encodeURIComponent(repo)}/trace?${new URLSearchParams({ file, line: String(line) })}`);
 
 /** Only the Next.js server calls this, so the Python API never has to be public. */
 async function ask<T>(path: string): Promise<Answer<T>> {

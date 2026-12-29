@@ -3,9 +3,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Code } from "@/components/code";
 import { FileList } from "@/components/file-list";
+import { ActionList } from "@/components/action-list";
 import { RippleLoading, RipplePanel } from "@/components/ripple-panel";
-import { getFile, getFiles } from "@/logic/api";
-import { readPlace, type Query } from "@/logic/place";
+import { TracePanel } from "@/components/trace-panel";
+import { getActions, getFile, getFiles } from "@/logic/api";
+import { hrefTo, readPlace, type Query } from "@/logic/place";
 
 type Props = { params: Promise<{ repo: string }>; searchParams: Promise<Query> };
 
@@ -15,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function RepoPage({ params, searchParams }: Props) {
   const repo = decodeURIComponent((await params).repo);
-  const { file, line, change } = readPlace(await searchParams);
+  const { file, line, change, trace } = readPlace(await searchParams);
   const [files, open] = await Promise.all([getFiles(repo), file ? getFile(repo, file) : null]);
 
   if (!files.ok) {
@@ -32,12 +34,16 @@ export default async function RepoPage({ params, searchParams }: Props) {
         <Link href="/" className="wordmark">
           Throughline
         </Link>
-        <h1>{repo}</h1>
+        <h1>
+          <Link href={hrefTo(repo, {})}>{repo}</Link>
+        </h1>
       </header>
-      <FileList repo={repo} files={files.data} open={file} change={change} />
+      <FileList repo={repo} files={files.data} open={file} change={change} trace={trace} />
       <main className="reader">
         {!file || !open ? (
-          <p className="invite">Open a file to start.</p>
+          <Suspense fallback={<p className="following">Finding what people can do in this app. The first time takes a few seconds.</p>}>
+            <Actions repo={repo} />
+          </Suspense>
         ) : open.ok ? (
           <Code repo={repo} file={file} text={open.data.text} line={line} />
         ) : (
@@ -45,16 +51,28 @@ export default async function RepoPage({ params, searchParams }: Props) {
         )}
       </main>
       <aside className="panel" aria-label="What a change could affect">
-        {change ? (
+        {trace ? (
+          <Suspense
+            key={`${trace.file}:${trace.line}`}
+            fallback={<p className="following" role="status">Following what runs. This takes a few seconds.</p>}
+          >
+            <TracePanel repo={repo} trace={trace} file={file} line={line} />
+          </Suspense>
+        ) : change ? (
           <Suspense key={`${change.file}:${change.line}`} fallback={<RippleLoading change={change} />}>
             <RipplePanel repo={repo} change={change} file={file} line={line} />
           </Suspense>
         ) : (
           <p className="invite">
-            {file ? "Click a line to see what a change there could affect." : "Then click a line to follow it."}
+            {file ? "Click a line to see what a change there could affect." : "Pick an action to see what runs, step by step. Or open a file and click a line to see what a change could affect."}
           </p>
         )}
       </aside>
     </div>
   );
+}
+
+async function Actions({ repo }: { repo: string }) {
+  const answer = await getActions(repo);
+  return answer.ok ? <ActionList repo={repo} actions={answer.data.actions} /> : <p className="notice">{answer.message}</p>;
 }

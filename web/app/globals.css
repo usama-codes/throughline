@@ -205,6 +205,90 @@ ol {
   justify-items: start;
 }
 
+/* Trace */
+.steps.trace .knot {
+  margin-left: calc(var(--depth) * 0.75rem);
+}
+
+.knot.call::after {
+  background: var(--surface);
+}
+
+.knot.network::after {
+  background: var(--thread);
+}
+
+.knot.database {
+  --thread: var(--test);
+}
+
+.knot.database::after {
+  border-radius: 3px;
+  background: var(--thread);
+}
+
+.knot.gap {
+  --thread: var(--muted);
+  --style: dashed;
+}
+
+.when {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.switch {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.actions {
+  overflow: auto;
+  padding: 1.5rem;
+}
+
+.actions h2 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.75rem;
+}
+
+.actions h3 {
+  font: 700 0.875rem var(--display), sans-serif;
+  margin: 1.5rem 0 0.25rem;
+}
+
+.actions input {
+  width: 100%;
+  max-width: 32rem;
+  padding: 0.6rem 0.8rem;
+  font: inherit;
+  color: inherit;
+  background: var(--ground);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.actions li a {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  margin-inline: -0.75rem;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.actions li a:hover {
+  background: var(--ground);
+}
+
+.actions li span {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
 /* Workspace */
 .workspace {
   height: 100dvh;
@@ -219,6 +303,10 @@ ol {
   gap: 1rem;
   padding: 0.625rem 1rem;
   border-bottom: 1px solid var(--line);
+}
+
+.bar h1 a {
+  text-decoration: none;
 }
 
 .bar h1 {
@@ -294,7 +382,8 @@ ol {
 }
 
 .reader > .invite,
-.reader > .notice {
+.reader > .notice,
+.reader > .following {
   margin: 1.5rem;
 }
 

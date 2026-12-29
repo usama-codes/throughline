@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getRipple } from "@/logic/api";
 import { hrefTo } from "@/logic/place";
+import { Marks } from "./marks";
 import { chainTo, groupBySteps, isSame, type Effect, type Site } from "@/logic/ripple";
 
 type Props = { repo: string; change: Site; file?: string; line?: number };
@@ -20,7 +21,7 @@ export async function RipplePanel({ repo, change, file, line }: Props) {
 
   return (
     <>
-      <Marks effects={effects} change={change} file={file} />
+      <Marks sites={effects.map((e) => e.site)} start={change} file={file} />
       <Start repo={repo} change={change} code={targets.join(", ")} />
       {!targets.length ? (
         <p className="invite">There is no code on this line to follow. Try one with a variable or a function.</p>
@@ -33,6 +34,9 @@ export async function RipplePanel({ repo, change, file, line }: Props) {
           {!complete && " There are more; these are the nearest."}
         </p>
       )}
+      <Link href={hrefTo(repo, { ...change, trace: change })} prefetch={false} className="switch">
+        Follow what runs from here instead
+      </Link>
       {chain.length > 1 && (
         <section className="route">
           <h2>How it gets to {short(chain[chain.length - 1].site)}</h2>
@@ -105,16 +109,6 @@ function Step({ repo, change, effect, chosen }: { repo: string; change: Site; ef
       </Link>
     </li>
   );
-}
-
-/** Marks the affected lines in the open file. A style tag, so the code does not wait for the analysis. */
-function Marks({ effects, change, file }: { effects: Effect[]; change: Site; file?: string }) {
-  const lines = effects.filter((e) => e.site.file === file).map((e) => `#L${e.site.line}`);
-  const rules = [
-    lines.length ? `${lines.join()}{--mark:var(--thread)}` : "",
-    change.file === file ? `#L${change.line}{--mark:var(--thread);--fill:var(--tint)}` : "",
-  ];
-  return <style>{rules.join("")}</style>;
 }
 
 const short = ({ file, line }: Site) => `${file.split("/").pop()}:${line}`;

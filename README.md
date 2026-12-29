@@ -8,15 +8,17 @@ file and line and says why it is there.
 
 ![A change to one line of convex/goals.ts, followed through a hook to a button on the goals page](docs/images/ripple.png)
 
-> **Status: early.** Ripple works, in the web app and the terminal. Trace and Ask
-> are next. There is no public demo yet.
+> **Status: early.** Ripple works, and Trace works from a list of actions. Asking
+> in plain English is next. There is no public demo yet.
 
 ## What it does
 
 - **Ripple:** what could a change to this line affect, directly and indirectly?
-- **Trace** *(planned)*: "What happens when a user creates a goal?", answered as
-  ordered steps from the page to the database.
+- **Trace:** what runs when someone clicks this, in order, from the page to the
+  database? You pick from a list of actions; plain-English questions are next.
 - **Ask** *(planned)*: questions about any file, function or step.
+
+![What runs when a goal is saved: two branches, each followed to the database](docs/images/trace.png)
 
 Code analysis finds the connections, not AI. Each one is labelled **proven** (the
 code leaves one possibility) or **likely** (there is some doubt). What it cannot
@@ -37,7 +39,7 @@ compared with what the tool found.
 
 These are the scores **after** fixing what the first runs got wrong, so expect
 lower ones on new repos. The first runs' mistakes are in
-[docs/decisions](docs/decisions). **Ripple's accuracy is not measured yet.**
+[docs/decisions](docs/decisions). **Ripple and Trace are not measured yet.**
 
 ## Known limits
 
@@ -74,7 +76,7 @@ Throughline is a fork of [CodeBoarding](https://github.com/CodeBoarding/CodeBoar
 
 | From CodeBoarding | Built for Throughline |
 |---|---|
-| The analysis engine: finds functions and who calls whom | `throughline/`: network links, database steps, Ripple, the API |
+| The analysis engine: finds functions and who calls whom | `throughline/`: network links, database steps, Ripple, Trace, the API |
 | Everything outside the folders on the right | `web/`: the web app |
 | | `evals/`: answer keys and scoring |
 | | `feasibility/`, `tests/throughline/`, `docs/decisions/` |
