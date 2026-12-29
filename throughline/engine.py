@@ -1,34 +1,16 @@
-"""Run the static engine on a repo (no AI) and dump its raw graph as JSON.
+"""Run CodeBoarding's static engine on a repo, without AI, and return its raw graph."""
 
-Usage: python feasibility/dump_graph.py <repo> <out.json>
-"""
-
-import json
-import logging
-import sys
 import tempfile
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from infra.install import enable_on_demand_install, ensure_tools  # noqa: E402
-from static_analyzer import get_static_analysis  # noqa: E402
+from infra.install import enable_on_demand_install, ensure_tools
+from static_analyzer import get_static_analysis
 
 
-def peak_memory_mb() -> int | None:
-    """Peak memory of this run's cgroup, which includes the language servers."""
-    try:
-        group = Path("/proc/self/cgroup").read_text().strip().split("::")[-1]
-        return int(Path(f"/sys/fs/cgroup{group}/memory.peak").read_text()) // 2**20
-    except OSError:
-        return None
-
-
-def main() -> None:
-    repo, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2])
-    logging.basicConfig(level=logging.WARNING)
+def analyse(repo: Path) -> dict:
+    """Functions, calls between them, and how long it took."""
+    repo = repo.resolve()
     ensure_tools(auto_install_npm=True, languages=())
     enable_on_demand_install(auto_install_npm=True)
 
@@ -51,16 +33,20 @@ def main() -> None:
         refs += [{"src": r.src, "dst": r.dst, "kind": str(r.kind)} for r in graph.reference_edges]
     stats = {
         "seconds": seconds,
-        "peak_mb": peak_memory_mb(),
+        "peak_mb": _peak_memory_mb(),
         "files": len(results.get_all_source_files()),
         "nodes": len(nodes),
         "calls": len(edges),
         "refs": len(refs),
         "failed": [str(x) for x in results.failed_languages],
     }
-    out.write_text(json.dumps({"stats": stats, "nodes": nodes, "edges": edges, "refs": refs}))
-    print(json.dumps(stats))
+    return {"stats": stats, "nodes": nodes, "edges": edges, "refs": refs}
 
 
-if __name__ == "__main__":
-    main()
+def _peak_memory_mb() -> int | None:
+    """Peak memory of this run's cgroup, which includes the language servers."""
+    try:
+        group = Path("/proc/self/cgroup").read_text().strip().split("::")[-1]
+        return int(Path(f"/sys/fs/cgroup{group}/memory.peak").read_text()) // 2**20
+    except OSError:
+        return None

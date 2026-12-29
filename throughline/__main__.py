@@ -1,17 +1,58 @@
-"""Try Ripple from the terminal: python -m throughline <repo> <graph.json> <file> <line>"""
+"""Throughline from the terminal: add a repo, serve the web app's API, or ask for a Ripple."""
 
-import json
-import sys
+import argparse
+import logging
 from pathlib import Path
 
+import uvicorn
+
+from throughline.api import create_app
+from throughline.engine import analyse
+from throughline.library import Library, check_is_repo
 from throughline.ripple import find_ripple
 
 
-def main() -> None:
-    if len(sys.argv) != 5:
-        sys.exit(__doc__)
-    repo, graph, file, line = sys.argv[1:]
-    result = find_ripple(Path(repo), json.loads(Path(graph).read_text()), file, int(line))
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="throughline", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    add = commands.add_parser("add", help="analyse a git repo on this computer (it is only read)")
+    add.add_argument("folder", type=Path)
+    serve = commands.add_parser("serve", help="start the API the web app talks to")
+    serve.add_argument("--port", type=int, default=8000)
+    ripple = commands.add_parser("ripple", help="show what a change to one line could affect")
+    ripple.add_argument("repo")
+    ripple.add_argument("file")
+    ripple.add_argument("line", type=int)
+    args = parser.parse_args(argv)
+
+    logging.basicConfig(level=logging.WARNING)
+    library = Library.default()
+    if args.command == "add":
+        _add(library, args.folder)
+    elif args.command == "serve":
+        uvicorn.run(create_app(library), host="127.0.0.1", port=args.port)
+    else:
+        _ripple(library, args.repo, args.file, args.line)
+
+
+def _add(library: Library, folder: Path) -> None:
+    folder = folder.resolve()
+    try:
+        check_is_repo(folder)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+    print(f"Reading {folder.name}. This can take a minute.", flush=True)
+    graph = analyse(folder)
+    repo = library.add(folder, graph)
+    print(f"Added {repo.id}: {graph['stats']['files']} files in {graph['stats']['seconds']} s")
+
+
+def _ripple(library: Library, id: str, file: str, line: int) -> None:
+    try:
+        repo = library.repo(id)
+    except KeyError:
+        raise SystemExit(f"No repo called {id}. Add it with: throughline add <folder>") from None
+    result = find_ripple(repo.root, repo.graph(), file, line)
     print(f"Changing {', '.join(result['targets']) or 'nothing'} ({file}:{line}) could affect:")
     for effect in result["effects"]:
         site, test = effect["site"], " [test]" if effect["test"] else ""

@@ -14,7 +14,8 @@ CONFIG = '{"compilerOptions": {"strict": true, "jsx": "preserve", "module": "esn
 
 class Repo:
     def __init__(self, root: Path):
-        self.root, self.nodes = root, {}
+        self.root = root
+        self.nodes: dict[str, dict] = {}
         self.file("tsconfig.json", CONFIG)
 
     def file(self, path: str, source: str) -> "Repo":

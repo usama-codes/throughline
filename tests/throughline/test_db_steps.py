@@ -45,7 +45,8 @@ export const Item = mongoose.models.Item || mongoose.model<IItem>("Item");
 
 class Repo:
     def __init__(self, root: Path):
-        self.root, self.nodes = root, {}
+        self.root = root
+        self.nodes: dict[str, dict] = {}
         self.file(
             "tsconfig.json", '{"compilerOptions": {"strict": true, "moduleResolution": "bundler", "module": "esnext"}}'
         )

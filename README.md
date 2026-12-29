@@ -53,8 +53,8 @@ Needs Python 3.12, Node.js, [uv](https://docs.astral.sh/uv/) and Linux or macOS.
 
 ```bash
 uv sync
-uv run python feasibility/dump_graph.py path/to/repo graph.json
-uv run python -m throughline path/to/repo graph.json convex/goals.ts 148
+uv run throughline add path/to/repo
+uv run throughline ripple <repo-name> convex/goals.ts 148
 ```
 
 The analysed repo is only read. Its code is never run.

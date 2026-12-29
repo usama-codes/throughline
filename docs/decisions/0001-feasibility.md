@@ -32,5 +32,5 @@ not from the engine. They cover named imports only and are not hand-checked.
 
 ## Reproduce
     export CODEBOARDING_TELEMETRY=false
-    python feasibility/dump_graph.py <copy-of-repo> graph.json
-    python feasibility/score_graph.py <copy-of-repo> graph.json
+    throughline add <repo>   # saves the graph as ~/.throughline/<repo>.json
+    python feasibility/score_graph.py <repo> ~/.throughline/<repo>.json
