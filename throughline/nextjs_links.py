@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from itertools import product
 from pathlib import Path
 
+from throughline.graph import owner
 from throughline.source import UNKNOWN, Param, Source, Value, decode, fill, part
 
 ROUTE_FILE = re.compile(r"^((?:.*?/)??)(?:src/)?app/((?:.*/)?)route\.(?:ts|js|tsx|jsx)$")
@@ -90,7 +91,7 @@ class _Linker:
                 given = [a for a in arguments.named_children if a.type != "comment"]
                 line = callee.start_point[0] + 1
                 urls, methods = source.text(given[0]), source.options(given[1] if len(given) > 1 else None)
-                found += [Request(self._owner(file, line), file, line, u, m) for u, m in product(urls, methods)]
+                found += [Request(owner(self.nodes, file, line), file, line, u, m) for u, m in product(urls, methods)]
         return found
 
     def resolve(self, request: Request) -> Outcome:
@@ -242,15 +243,6 @@ class _Linker:
                 if node["start"] <= start and end <= node["end"]:
                     return name
         return None
-
-    def _owner(self, file: str, line: int) -> str:
-        """The innermost function around a line, or the file itself."""
-        around = [
-            (node["end"] - node["start"], name)
-            for name in self.by_file[file]
-            if (node := self.nodes[name])["type"] in ("FUNCTION", "METHOD") and node["start"] <= line <= node["end"]
-        ]
-        return min(around)[1] if around else file
 
     def _source(self, file: str) -> Source:
         if file not in self.sources:
