@@ -276,3 +276,22 @@ def test_the_user_an_event_counts_under(client, monkeypatch, actions: str, expli
     client.service.capture("analysis_started", {})
 
     assert client.captures[0]["distinct_id"] == expected
+
+
+@pytest.mark.parametrize(
+    ("env", "disabled"),
+    [
+        ({}, True),
+        ({"CODEBOARDING_TELEMETRY": "false"}, True),
+        ({"CODEBOARDING_TELEMETRY": "yes please"}, True),
+        ({"CODEBOARDING_TELEMETRY": "true"}, False),
+        ({"CODEBOARDING_TELEMETRY": "true", "DO_NOT_TRACK": "1"}, True),
+    ],
+)
+def test_nothing_is_sent_unless_asked_for(monkeypatch, env, disabled):
+    for name in ("CODEBOARDING_TELEMETRY", "DO_NOT_TRACK"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+
+    assert service._telemetry_disabled() is disabled

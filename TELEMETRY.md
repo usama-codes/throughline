@@ -1,8 +1,14 @@
 # Telemetry
 
+> **In Throughline this is off.** Nothing is sent unless you set
+> `CODEBOARDING_TELEMETRY=true`, and `DO_NOT_TRACK=1` always wins. If you do turn
+> it on, the events go to the CodeBoarding team, not to Throughline. The rest of
+> this page is CodeBoarding's own description, kept so you can see what the
+> engine would send.
+
 CodeBoarding collects usage telemetry so we can see how the tool is used (which
 commands run, success rates, rough token/latency cost) and prioritize what to
-improve. It is **on by default** and easy to turn off.
+improve. Upstream it is on by default; here it is off.
 
 Rather than make a broad promise, this page lists **every field we send**. The
 short version: we collect how CodeBoarding ran and who is running it — including

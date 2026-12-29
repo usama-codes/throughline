@@ -1,7 +1,7 @@
-"""Opt-out usage telemetry.
+"""Opt-in usage telemetry.
 
-One singleton (``telemetry``) sends events to PostHog. Disabled with
-``CODEBOARDING_TELEMETRY=false`` (or ``DO_NOT_TRACK=1``). No repo content, paths,
+One singleton (``telemetry``) sends events to PostHog, only with
+``CODEBOARDING_TELEMETRY=true`` and without ``DO_NOT_TRACK=1``. No repo content, paths,
 or API keys are ever sent; the repository's owning account is, so events are
 pseudonymous rather than anonymous. See ``service.py`` for the identity rules.
 """

@@ -25,9 +25,10 @@ INTERNAL_SOURCES = frozenset({"tests", "evals"})
 
 
 def _telemetry_disabled() -> bool:
+    """Throughline sends nothing unless CODEBOARDING_TELEMETRY=true; upstream sends unless told not to."""
     if os.getenv("DO_NOT_TRACK", "").strip().lower() in ("1", "true", "yes"):
         return True
-    return os.getenv("CODEBOARDING_TELEMETRY", "true").strip().lower() == "false"
+    return os.getenv("CODEBOARDING_TELEMETRY", "").strip().lower() != "true"
 
 
 def _org() -> str:

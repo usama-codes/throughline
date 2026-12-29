@@ -165,7 +165,11 @@ def test_repo_is_the_project_directory_basename_only(captured, tmp_path, monkeyp
 
 @pytest.mark.parametrize(
     "opt_out,sent_repos",
-    [({}, ["my-project"] * 2), ({"CODEBOARDING_TELEMETRY": "false"}, []), ({"DO_NOT_TRACK": "1"}, [])],
+    [
+        ({"CODEBOARDING_TELEMETRY": "true"}, ["my-project"] * 2),
+        ({}, []),
+        ({"CODEBOARDING_TELEMETRY": "true", "DO_NOT_TRACK": "1"}, []),
+    ],
 )
 def test_opting_out_sends_no_repo_name(monkeypatch, tmp_path, opt_out, sent_repos):
     monkeypatch.delenv("DO_NOT_TRACK", raising=False)
