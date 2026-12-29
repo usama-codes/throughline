@@ -5,32 +5,18 @@
 const fs = require("fs");
 const path = require("path");
 const ts = require(path.resolve(process.argv[2]));
-const { projectOf } = require("./project.js");
 const repo = fs.realpathSync(process.argv[3]);
 const question = JSON.parse(fs.readFileSync(0, "utf8"));
 
 const MAX_EFFECTS = 300;
 const TEST_FILE = /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[jt]sx?$/;
 
+const { openRepo } = require("./code.js");
+const code = openRepo(ts, repo, question.file);
+const { service, program, checker, label, imported, functionName, siteOf, isOurs, nodeAt, callAt } = code;
 const start = path.join(repo, question.file);
-const project = projectOf(ts, repo, question.file);
-const files = [...new Set([start, ...project.files])];
-const service = ts.createLanguageService({
-  getCompilationSettings: () => project.options,
-  getScriptFileNames: () => files,
-  getScriptVersion: () => "1",
-  getScriptSnapshot: (f) => (ts.sys.fileExists(f) ? ts.ScriptSnapshot.fromString(ts.sys.readFile(f)) : undefined),
-  getCurrentDirectory: () => repo,
-  getDefaultLibFileName: ts.getDefaultLibFilePath,
-  fileExists: ts.sys.fileExists,
-  readFile: ts.sys.readFile,
-  readDirectory: ts.sys.readDirectory,
-  directoryExists: ts.sys.directoryExists,
-  getDirectories: ts.sys.getDirectories,
-});
-const program = service.getProgram();
-const checker = program.getTypeChecker();
-const convexCalls = findConvexCalls();
+const convexCalls = new Map(); // "convex/goals.ts#create" -> its uses
+for (const [use, target] of code.convexRefs()) convexCalls.set(target, [...(convexCalls.get(target) || []), use]);
 
 const effects = new Map(); // "file:line" -> effect
 const followed = new Set();
@@ -92,13 +78,6 @@ function bound(pattern) {
   return pattern.elements.filter(ts.isBindingElement).flatMap((e) => bound(e.name));
 }
 
-function imported(declaration) {
-  const clause = declaration.importClause;
-  const named = clause?.namedBindings;
-  const listed = !named ? [] : ts.isNamespaceImport(named) ? [named.name] : named.elements.map((e) => e.name);
-  return [clause?.name, ...listed].filter(Boolean);
-}
-
 function isAssignment(n) {
   return (
     ts.isBinaryExpression(n) &&
@@ -109,10 +88,6 @@ function isAssignment(n) {
 
 function nameOf(n) {
   return ts.isIdentifier(n) ? n : ts.isPropertyAccessExpression(n) ? n.name : null;
-}
-
-function label(name) {
-  return name.text ?? name.getText();
 }
 
 // ---- Following ----
@@ -330,21 +305,7 @@ function isIdOf(type, table, at) {
   return Boolean(name) && (name.isUnion() ? name.types : [name]).some((t) => t.isStringLiteral() && t.value === table);
 }
 
-function functionName(fn) {
-  if (fn.name && ts.isIdentifier(fn.name) && !ts.isObjectLiteralExpression(fn.parent)) return fn.name;
-  const holder = fn.parent;
-  return ts.isVariableDeclaration(holder) && ts.isIdentifier(holder.name) ? holder.name : null;
-}
-
 // ---- Finding nodes ----
-
-function siteOf(n) {
-  const source = n.getSourceFile();
-  return {
-    file: path.relative(repo, source.fileName).split(path.sep).join("/"),
-    line: source.getLineAndCharacterOfPosition(n.getStart()).line + 1,
-  };
-}
 
 function enclosingName(n) {
   for (let up = n.parent; up; up = up.parent) {
@@ -354,64 +315,6 @@ function enclosingName(n) {
   return null;
 }
 
-function isOurs(fileName) {
-  return fileName.startsWith(repo + path.sep) && !fileName.includes("/node_modules/") && !fileName.includes("/_generated/");
-}
-
-function nodeAt(fileName, position) {
-  const source = isOurs(fileName) ? program.getSourceFile(fileName) : null;
-  if (!source) return null;
-  let n = source;
-  for (;;) {
-    const child = ts.forEachChild(n, (c) => (c.getStart(source) <= position && position < c.end ? c : undefined));
-    if (!child) return n === source ? null : n;
-    n = child;
-  }
-}
-
 function isTopLevel(name) {
   return !ts.findAncestor(name.parent.parent, (n) => ts.isFunctionLike(n) || ts.isObjectLiteralExpression(n));
-}
-
-function callAt(site) {
-  const source = program.getSourceFile(path.join(repo, site.file));
-  if (!source) return null;
-  const position = source.getLineStarts()[site.line - 1] + site.column - 1;
-  const at = nodeAt(source.fileName, position);
-  return at && ts.findAncestor(at, (n) => ts.isCallExpression(n) && position < n.expression.end);
-}
-
-// `api.goals.create` -> "convex/goals.ts#create", for every use in the repo.
-function findConvexCalls() {
-  const calls = new Map();
-  for (const source of program.getSourceFiles()) {
-    if (!isOurs(source.fileName) || !/_generated\/api/.test(source.text)) continue;
-    const roots = new Set();
-    for (const statement of source.statements) {
-      if (!ts.isImportDeclaration(statement) || !/_generated\/api(\.js)?$/.test(statement.moduleSpecifier.text)) continue;
-      for (const name of imported(statement)) {
-        let symbol = checker.getSymbolAtLocation(name);
-        if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-        const home = symbol?.declarations?.[0]?.getSourceFile().fileName;
-        if (home) roots.add(`${label(name)}\0${path.dirname(path.dirname(home))}`);
-      }
-    }
-    const folders = new Map([...roots].map((r) => r.split("\0")));
-    (function look(n) {
-      const parts = [];
-      let inner = n;
-      while (ts.isPropertyAccessExpression(inner)) {
-        parts.unshift(inner.name.text);
-        inner = inner.expression;
-      }
-      if (parts.length > 1 && ts.isIdentifier(inner) && folders.has(inner.text)) {
-        const file = path.join(folders.get(inner.text), ...parts.slice(0, -1));
-        const key = `${path.relative(repo, file).split(path.sep).join("/")}.ts#${parts.at(-1)}`;
-        calls.set(key, [...(calls.get(key) || []), n]);
-        return;
-      }
-      ts.forEachChild(n, look);
-    })(source);
-  }
-  return calls;
 }

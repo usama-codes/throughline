@@ -167,3 +167,25 @@ def test_a_folder_without_git_is_refused(tmp_path):
     (tmp_path / "plain").mkdir()
     with pytest.raises(ValueError, match="git"):
         Library(tmp_path / "home").add(tmp_path / "plain", {"nodes": {}, "edges": []})
+
+
+def test_lists_actions_and_follows_one(client, monkeypatch):
+    gathered = []
+
+    def facts(*_):
+        gathered.append(1)
+        return {"facts": True}
+
+    step = {"site": {"file": "src/price.ts", "line": 2}, "title": "t", "depth": 0}
+    monkeypatch.setattr(api, "gather_facts", facts)
+    monkeypatch.setattr(api, "find_actions", lambda *_: {"actions": [{"name": "save"}]})
+    monkeypatch.setattr(api, "find_trace", lambda *_: {"steps": [step], "left_out": 1, "complete": True})
+    assert client.get("/repos/shop/actions").json() == {"actions": [{"name": "save"}]}
+    trace = client.get("/repos/shop/trace", params={"file": "src/price.ts", "line": 1}).json()
+    assert trace["steps"][0]["code"] == "export const price = rate * 10;"
+    assert len(gathered) == 1
+
+
+def test_a_trace_only_starts_in_tracked_source(client):
+    assert client.get("/repos/shop/trace", params={"file": ".env.local", "line": 1}).status_code == 404
+    assert client.get("/repos/shop/trace", params={"file": "src/price.ts", "line": 99}).status_code == 422

@@ -281,3 +281,14 @@ def test_a_convex_call_says_it_crosses_the_network(repo):
     )
     effects = repo.result("convex/goals.ts", "export const contribute")["effects"]
     assert effects[0]["reason"] == "contribute is called here through Convex"
+
+
+def test_a_renamed_convex_api_is_still_recognised(repo):
+    repo.file("convex/_generated/api.d.ts", "export declare const api: any;\n")
+    repo.file("convex/goals.ts", "declare const query: any;\nexport const list = query({});\n")
+    repo.file(
+        "page.ts",
+        'import { api } from "./convex/_generated/api";\ndeclare const useQuery: any;\n'
+        "export function usePage() {\n  const loose = api as any;\n  return useQuery(loose.goals.list);\n}\n",
+    )
+    assert repo.hits("convex/goals.ts", "export const list")[0] == ("return useQuery(loose.goals.list);", 1)
