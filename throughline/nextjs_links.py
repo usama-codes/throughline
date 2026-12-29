@@ -36,6 +36,7 @@ class Request:
     src: str
     file: str
     line: int
+    column: int  # Where the called name starts, from 1.
     url: Value
     method: Value
     via: tuple[tuple[str, int], ...] = ()
@@ -89,9 +90,11 @@ class _Linker:
                 if decode(callee) not in FETCH or arguments.type != "arguments" or not arguments.named_children:
                     continue
                 given = [a for a in arguments.named_children if a.type != "comment"]
-                line = callee.start_point[0] + 1
+                line, column = callee.start_point[0] + 1, callee.start_point[1] + 1
                 urls, methods = source.text(given[0]), source.options(given[1] if len(given) > 1 else None)
-                found += [Request(owner(self.nodes, file, line), file, line, u, m) for u, m in product(urls, methods)]
+                found += [
+                    Request(owner(self.nodes, file, line), file, line, column, u, m) for u, m in product(urls, methods)
+                ]
         return found
 
     def resolve(self, request: Request) -> Outcome:
@@ -137,6 +140,7 @@ class _Linker:
                         src=edge["src"],
                         file=file,
                         line=site["line"],
+                        column=site["column"],
                         via=((request.file, request.line), *request.via),
                         passed=request.passed | {key},
                     )
@@ -196,6 +200,7 @@ class _Linker:
                         "method": handler_method,
                         "path": shown,
                         "site": {"file": request.file, "line": request.line},
+                        "column": request.column,
                         "via": [{"file": f, "line": n} for f, n in request.via],
                         "reason": reason + (f", but {' and '.join(doubts)}" if doubts else ""),
                     }

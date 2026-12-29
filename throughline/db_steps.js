@@ -6,6 +6,7 @@
 const fs = require("fs");
 const path = require("path");
 const ts = require(path.resolve(process.argv[2]));
+const { projectOf } = require("./project.js");
 const repo = fs.realpathSync(process.argv[3]);
 
 const CONVEX = { query: "read", get: "read", insert: "write", patch: "write", replace: "write", delete: "write" };
@@ -19,19 +20,12 @@ const found = [];
 const unresolved = [];
 const groups = new Map();
 for (const file of JSON.parse(fs.readFileSync(0, "utf8"))) {
-  const config = ts.findConfigFile(path.dirname(path.join(repo, file)), ts.sys.fileExists) || "";
-  const inside = config.startsWith(repo + path.sep) ? config : "";
-  groups.set(inside, [...(groups.get(inside) || []), path.join(repo, file)]);
+  const { config, options } = projectOf(ts, repo, file);
+  if (!groups.has(config)) groups.set(config, { options, files: [] });
+  groups.get(config).files.push(path.join(repo, file));
 }
-for (const [config, files] of groups) scan(files, optionsFrom(config));
+for (const { files, options } of groups.values()) scan(files, options);
 process.stdout.write(JSON.stringify({ found, unresolved }));
-
-function optionsFrom(config) {
-  const defaults = { allowJs: true, jsx: ts.JsxEmit.Preserve, noEmit: true, skipLibCheck: true };
-  if (!config) return { ...defaults, moduleResolution: ts.ModuleResolutionKind.Bundler, module: ts.ModuleKind.ESNext };
-  const parsed = ts.readConfigFile(config, ts.sys.readFile).config || {};
-  return { ...ts.parseJsonConfigFileContent(parsed, ts.sys, path.dirname(config)).options, ...defaults };
-}
 
 function scan(files, options) {
   const program = ts.createProgram(files, options);
