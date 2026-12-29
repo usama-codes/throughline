@@ -89,6 +89,7 @@ packages = [
     "static_analyzer.engine",
     "static_analyzer.engine.adapters",
     "static_analyzer.lsp_client",
+    "throughline",
     "codeboarding_cli",
     "codeboarding_cli.commands",
     "codeboarding_workflows",
