@@ -25,3 +25,10 @@ test("a link keeps the trace being followed", () => {
   const query = Object.fromEntries(new URL(href, "http://x").searchParams);
   expect(readPlace(query)).toEqual({ file: "a.ts", line: 2, trace: { file: "b.ts", line: 9 } });
 });
+
+test("a question is kept in the address, unless it is blank", () => {
+  const href = hrefTo("shop", { ask: "what happens when a user saves?" });
+  const query = Object.fromEntries(new URL(href, "http://x").searchParams);
+  expect(readPlace(query)).toEqual({ ask: "what happens when a user saves?" });
+  expect(readPlace({ ask: "  " })).toEqual({});
+});

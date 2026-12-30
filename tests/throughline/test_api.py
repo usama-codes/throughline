@@ -189,3 +189,46 @@ def test_lists_actions_and_follows_one(client, monkeypatch):
 def test_a_trace_only_starts_in_tracked_source(client):
     assert client.get("/repos/shop/trace", params={"file": ".env.local", "line": 1}).status_code == 404
     assert client.get("/repos/shop/trace", params={"file": "src/price.ts", "line": 99}).status_code == 422
+
+
+@pytest.fixture
+def asked(monkeypatch) -> list[str]:
+    asked: list[str] = []
+
+    def pick(question, actions, _ask):
+        asked.append(question)
+        return actions[:1]
+
+    monkeypatch.setattr(api, "gather_facts", lambda *_: {})
+    monkeypatch.setattr(api, "find_actions", lambda *_: {"actions": [{"name": "save"}, {"name": "delete"}]})
+    monkeypatch.setattr(api, "pick_actions", pick)
+    return asked
+
+
+def test_a_question_is_answered_with_actions_from_the_list(client, asked):
+    answer = client.get("/repos/shop/ask", params={"question": "how is it saved?"})
+    assert answer.json() == {"actions": [{"name": "save"}]}
+
+
+def test_the_same_question_is_paid_for_once(client, asked):
+    for question in ("How is it saved?", "  how is  it saved? "):
+        client.get("/repos/shop/ask", params={"question": question})
+    assert len(asked) == 1
+
+
+@pytest.mark.parametrize("question", ["", "   ", "x" * 301])
+def test_an_empty_or_huge_question_never_reaches_the_ai(client, asked, question):
+    assert client.get("/repos/shop/ask", params={"question": question}).status_code == 422
+    assert asked == []
+
+
+def test_a_question_the_ai_cannot_take_is_explained_and_not_kept(client, asked, monkeypatch):
+    def refuse(*_):
+        raise api.CannotAsk("Try again later.")
+
+    works = api.pick_actions
+    monkeypatch.setattr(api, "pick_actions", refuse)
+    answer = client.get("/repos/shop/ask", params={"question": "save"})
+    assert (answer.status_code, answer.json()["detail"]) == (503, "Try again later.")
+    monkeypatch.setattr(api, "pick_actions", works)
+    assert client.get("/repos/shop/ask", params={"question": "save"}).status_code == 200

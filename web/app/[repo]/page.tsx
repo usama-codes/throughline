@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Code } from "@/components/code";
 import { FileList } from "@/components/file-list";
+import { AskedTrace, Picked } from "@/components/asked";
 import { ActionList } from "@/components/action-list";
 import { RippleLoading, RipplePanel } from "@/components/ripple-panel";
 import { TracePanel } from "@/components/trace-panel";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function RepoPage({ params, searchParams }: Props) {
   const repo = decodeURIComponent((await params).repo);
-  const { file, line, change, trace } = readPlace(await searchParams);
+  const { file, line, change, trace, ask } = readPlace(await searchParams);
   const [files, open] = await Promise.all([getFiles(repo), file ? getFile(repo, file) : null]);
 
   if (!files.ok) {
@@ -42,7 +43,7 @@ export default async function RepoPage({ params, searchParams }: Props) {
       <main className="reader">
         {!file || !open ? (
           <Suspense fallback={<p className="following">Finding what people can do in this app. The first time takes a few seconds.</p>}>
-            <Actions repo={repo} />
+            <Actions repo={repo} ask={ask} />
           </Suspense>
         ) : open.ok ? (
           <Code repo={repo} file={file} text={open.data.text} line={line} />
@@ -62,6 +63,10 @@ export default async function RepoPage({ params, searchParams }: Props) {
           <Suspense key={`${change.file}:${change.line}`} fallback={<RippleLoading change={change} />}>
             <RipplePanel repo={repo} change={change} file={file} line={line} />
           </Suspense>
+        ) : ask && !file ? (
+          <Suspense key={ask} fallback={<p className="following">Finding what your question is about.</p>}>
+            <AskedTrace repo={repo} ask={ask} />
+          </Suspense>
         ) : (
           <p className="invite">
             {file ? "Click a line to see what a change there could affect." : "Pick an action to see what runs, step by step. Or open a file and click a line to see what a change could affect."}
@@ -72,7 +77,16 @@ export default async function RepoPage({ params, searchParams }: Props) {
   );
 }
 
-async function Actions({ repo }: { repo: string }) {
+async function Actions({ repo, ask }: { repo: string; ask?: string }) {
   const answer = await getActions(repo);
-  return answer.ok ? <ActionList repo={repo} actions={answer.data.actions} /> : <p className="notice">{answer.message}</p>;
+  if (!answer.ok) return <p className="notice">{answer.message}</p>;
+  return (
+    <ActionList key={ask} repo={repo} actions={answer.data.actions}>
+      {ask && (
+        <Suspense fallback={<p className="following" role="status">Finding what “{ask}” is about.</p>}>
+          <Picked repo={repo} ask={ask} />
+        </Suspense>
+      )}
+    </ActionList>
+  );
 }

@@ -271,6 +271,49 @@ ol {
   border-radius: 6px;
 }
 
+.ask {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 36rem;
+}
+
+.ask input {
+  min-width: 0;
+}
+
+.ask button {
+  padding: 0.6rem 1.1rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ground);
+  background: var(--ink);
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.hint {
+  margin-top: 0.4rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.picked {
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  max-width: 44rem;
+  background: var(--ground);
+  border-radius: 6px;
+}
+
+.picked h3 {
+  margin-top: 0.75rem;
+}
+
+.picked li a:hover {
+  text-decoration: underline;
+}
+
 .actions li a {
   display: block;
   padding: 0.5rem 0.75rem;

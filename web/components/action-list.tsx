@@ -1,7 +1,8 @@
 "use client";
 
+import Form from "next/form";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { hrefTo } from "@/logic/place";
 import { matches, titleOf, type Action } from "@/logic/trace";
 
@@ -11,22 +12,30 @@ const GROUPS = [
   { title: "On the server, with nothing on screen found that uses it", has: (a: Action) => a.trigger === "server" },
 ];
 
-export function ActionList({ repo, actions }: { repo: string; actions: Action[] }) {
+export function ActionList({ repo, actions, children }: { repo: string; actions: Action[]; children?: ReactNode }) {
   const [search, setSearch] = useState("");
   const found = actions.filter((action) => matches(action, search.trim()));
 
   return (
     <div className="actions">
-      <h2>What happens when someone…</h2>
-      <input
-        type="search"
-        placeholder="Try “create goal”"
-        aria-label="Find an action"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
+      <h2>What happens when…</h2>
+      <Form action={`/${encodeURIComponent(repo)}`} className="ask">
+        <input
+          type="search"
+          name="ask"
+          required
+          maxLength={300}
+          placeholder="a user creates a goal?"
+          aria-label="Ask what happens, or filter the list"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <button>Ask</button>
+      </Form>
+      <p className="hint">Typing filters the list below. Ask sends your question and the list, not your code, to Google’s Gemini.</p>
+      {!search && children}
       {!actions.length && <p className="invite">No clicks or pages that reach a network call or a database were found.</p>}
-      {actions.length > 0 && !found.length && <p className="invite">Nothing matches all of those words. Try fewer.</p>}
+      {actions.length > 0 && !found.length && <p className="invite">Nothing matches all of those words. Choose Ask to search by meaning.</p>}
       {GROUPS.map(({ title, has }) => {
         const group = found.filter(has);
         if (!group.length) return null;
@@ -36,14 +45,7 @@ export function ActionList({ repo, actions }: { repo: string; actions: Action[] 
             <ul>
               {group.map((action) => (
                 <li key={`${action.site.file}:${action.site.line}:${action.name}`}>
-                  <Link href={hrefTo(repo, { ...action.site, trace: action.site })} prefetch={false}>
-                    {titleOf(action)}
-                    <span>
-                      {[action.label !== titleOf(action) && action.label && `“${action.label}”`, action.component].filter(Boolean).join(" in ")}
-                      {(action.label || action.component) && ". "}
-                      {action.reaches.slice(0, 4).join(", ")}
-                    </span>
-                  </Link>
+                  <ActionLink repo={repo} action={action} />
                 </li>
               ))}
             </ul>
@@ -51,5 +53,19 @@ export function ActionList({ repo, actions }: { repo: string; actions: Action[] 
         );
       })}
     </div>
+  );
+}
+
+export function ActionLink({ repo, action }: { repo: string; action: Action }) {
+  const title = titleOf(action);
+  return (
+    <Link href={hrefTo(repo, { ...action.site, trace: action.site })} prefetch={false}>
+      {title}
+      <span>
+        {[action.label !== title && action.label && `“${action.label}”`, action.component].filter(Boolean).join(" in ")}
+        {(action.label || action.component) && ". "}
+        {action.reaches.slice(0, 4).join(", ")}
+      </span>
+    </Link>
   );
 }

@@ -1,4 +1,4 @@
-"""The web app's API: which repos and files there are, what is in them, Ripple and Trace."""
+"""The web app's API: which repos and files there are, what is in them, Ripple, Trace and questions."""
 
 import logging
 import subprocess
@@ -8,12 +8,14 @@ from threading import Lock
 from fastapi import FastAPI, HTTPException
 
 from throughline.library import Library, Repo
+from throughline.question import CannotAsk, ask_gemini, pick_actions
 from throughline.ripple import find_ripple
 from throughline.trace import find_actions, find_trace, gather_facts
 
 logger = logging.getLogger(__name__)
 
 MAX_ANSWERS_KEPT = 200
+LONGEST_QUESTION = 300
 
 
 def create_app(library: Library) -> FastAPI:
@@ -59,6 +61,24 @@ def create_app(library: Library) -> FastAPI:
         repo = repo_of(id)
         return kept(repo, ("actions",), lambda: find_actions(repo.root, facts(repo)))
 
+    @app.get("/repos/{id}/ask")
+    def ask(id: str, question: str) -> dict:
+        repo = repo_of(id)
+        question = " ".join(question.split())
+        if not question or len(question) > LONGEST_QUESTION:
+            raise HTTPException(422, f"Ask a question of up to {LONGEST_QUESTION} characters.")
+        key = answer_key(repo, ("ask", question.lower()))
+        if known := answers.get(key):
+            return known
+        found = actions(id)["actions"]
+        try:  # outside the lock, so waiting for the AI never holds up an analysis
+            answer = {"actions": pick_actions(question, found, ask_gemini)}
+        except CannotAsk as error:
+            raise HTTPException(503, str(error)) from None
+        with one_at_a_time:
+            keep(key, answer)
+        return answer
+
     @app.get("/repos/{id}/trace")
     def trace(id: str, file: str, line: int) -> dict:
         repo = checked(id, file, line)
@@ -76,7 +96,7 @@ def create_app(library: Library) -> FastAPI:
 
     def kept(repo: Repo, question: tuple, work: Callable[[], dict]) -> dict:
         """The answer to *question*, worked out once for each analysis of the repo."""
-        key = (repo.id, repo.graph_file.stat().st_mtime_ns, *question)
+        key = answer_key(repo, question)
         with one_at_a_time:
             if key not in answers:
                 try:
@@ -84,10 +104,17 @@ def create_app(library: Library) -> FastAPI:
                 except (RuntimeError, subprocess.TimeoutExpired):
                     logger.exception("The analysis failed for %s", key)
                     raise HTTPException(503, "The analysis stopped before it finished. Try another one.") from None
-                if len(answers) >= MAX_ANSWERS_KEPT:
-                    answers.pop(next(iter(answers)))
-                answers[key] = answer
+                keep(key, answer)
             return answers[key]
+
+    def answer_key(repo: Repo, question: tuple) -> tuple:
+        return (repo.id, repo.graph_file.stat().st_mtime_ns, *question)
+
+    def keep(key: tuple, answer: dict) -> None:
+        """Only called while holding the lock."""
+        if len(answers) >= MAX_ANSWERS_KEPT:
+            answers.pop(next(iter(answers)), None)
+        answers[key] = answer
 
     def facts(repo: Repo) -> dict:
         """Only called from inside `kept`, which holds the lock."""

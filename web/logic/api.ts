@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { Ripple } from "./ripple";
 import type { Action, Trace } from "./trace";
 
@@ -17,6 +18,11 @@ export const getRipple = (repo: string, file: string, line: number) =>
 export const getActions = (repo: string) => ask<{ actions: Action[] }>(`/repos/${encodeURIComponent(repo)}/actions`);
 export const getTrace = (repo: string, file: string, line: number) =>
   ask<Trace>(`/repos/${encodeURIComponent(repo)}/trace?${new URLSearchParams({ file, line: String(line) })}`);
+
+/** Cached for one page view: the list and the steps both need the answer, and asking twice costs twice. */
+export const askQuestion = cache((repo: string, question: string) =>
+  ask<{ actions: Action[] }>(`/repos/${encodeURIComponent(repo)}/ask?${new URLSearchParams({ question })}`),
+);
 
 /** Only the Next.js server calls this, so the Python API never has to be public. */
 async function ask<T>(path: string): Promise<Answer<T>> {
