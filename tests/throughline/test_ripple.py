@@ -292,3 +292,48 @@ def test_a_renamed_convex_api_is_still_recognised(repo):
         "export function usePage() {\n  const loose = api as any;\n  return useQuery(loose.goals.list);\n}\n",
     )
     assert repo.hits("convex/goals.ts", "export const list")[0] == ("return useQuery(loose.goals.list);", 1)
+
+
+LIBRARY = (
+    "export interface Attributes { className?: string; title?: string }\nexport declare class Request { url: string }\n"
+)
+
+
+@pytest.mark.parametrize(
+    "button",
+    [
+        "export function Button({ className }: Attributes) {\n  return <i className={className} />;\n}\n",
+        "export const Button = wrap(({ className }: Attributes) => {\n  return <i className={className} />;\n});\n",
+        "export function Button(props: Attributes) {\n  return <i className={props.className} />;\n}\n",
+    ],
+)
+def test_a_library_attribute_reaches_only_the_component_it_is_given_to(repo, button):
+    """Why: every component shares React's className, so following it everywhere invented effects all over the app."""
+    repo.file("node_modules/lib/index.d.ts", LIBRARY)
+    start = 'import type { Attributes } from "lib";\ndeclare function wrap<T>(x: T): T;\n'
+    repo.file("button.tsx", start + button)
+    repo.file("card.tsx", start + button.replace("Button", "Card").replace("<i ", "<b "))
+    repo.file(
+        "page.tsx",
+        'import { Button } from "./button";\nimport { Card } from "./card";\nconst look = "big";\n'
+        'export const page = <Button className={look} />;\nexport const other = <Card className="small" />;\n',
+    )
+    hits = [text for text, _ in repo.hits("page.tsx", "const look")]
+    assert "export const page = <Button className={look} />;" in hits
+    assert any("<i className" in text for text in hits)
+    assert not any("<b className" in text or "small" in text for text in hits)
+
+
+def test_changing_an_import_from_a_library_reaches_only_its_own_file(repo):
+    repo.file("node_modules/lib/index.d.ts", LIBRARY)
+    for name in ("a", "b"):
+        repo.file(f"{name}.ts", f'import {{ Request }} from "lib";\nexport function {name}(r: Request) {{}}\n')
+    assert repo.hits("a.ts", "import") == [("export function a(r: Request) {}", 1)]
+
+
+def test_changing_an_import_of_our_own_code_reaches_only_its_own_file(repo):
+    repo.file("rate.ts", "export const rate = 2;\n")
+    for name in ("a", "b"):
+        repo.file(f"{name}.ts", 'import { rate } from "./rate";\nconsole.log(rate, "' + name + '");\n')
+    assert repo.hits("a.ts", "import") == [('console.log(rate, "a");', 1)]
+    assert len(repo.hits("rate.ts", "rate = 2")) == 2

@@ -1,6 +1,7 @@
 // Follow what is on one line to everything it could affect, using TypeScript's own "find references".
 //
 // Usage: node ripple.js <typescript folder> <repo>, with {file, line, links} as JSON on stdin.
+// With *lines*, a list of [file, line], it answers each one on its own line of output.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -14,32 +15,35 @@ const TEST_FILE = /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[jt]sx?$/;
 const { openRepo } = require("./code.js");
 const code = openRepo(ts, repo, question.file);
 const { service, program, checker, label, imported, functionName, siteOf, isOurs, nodeAt, callAt } = code;
-const start = path.join(repo, question.file);
 const convexCalls = new Map(); // "convex/goals.ts#create" -> its uses
 for (const [use, target] of code.convexRefs()) convexCalls.set(target, [...(convexCalls.get(target) || []), use]);
 
-const effects = new Map(); // "file:line" -> effect
-const followed = new Set();
-const queue = [];
-let complete = true;
+const looked = new Map(); // name -> its uses, kept between questions
+let effects, followed, queue, complete; // "file:line" -> effect, and what the current question has followed
 
-const { names, node } = onLine();
-for (const name of names) {
-  const isField = ts.isPropertySignature(name.parent) || ts.isPropertyDeclaration(name.parent) || tableOfField(name);
-  follow(name, null, 1, "proven", Boolean(isField));
+if (question.lines) code.answerEach(question.lines, (file, line) => ripple(Object.assign(question, { file, line })));
+else process.stdout.write(JSON.stringify(ripple()));
+
+function ripple() {
+  [effects, followed, queue, complete] = [new Map(), new Set(), [], true];
+  const { names, node } = onLine();
+  for (const name of names) {
+    const isField = ts.isPropertySignature(name.parent) || ts.isPropertyDeclaration(name.parent) || tableOfField(name);
+    follow(name, null, 1, "proven", Boolean(isField));
+  }
+  // A line that names nothing, such as `return x`, or a field inside a larger value, changes what surrounds it.
+  if (node) for (const next of climb(node).follow) follow(next, null, 1, "proven");
+  while (queue.length && complete) spread(queue.shift()); // once the list is full, nothing more can be added
+
+  const sorted = [...effects.values()].sort((a, b) => a.distance - b.distance);
+  const targets = names.length ? names.map(label) : node ? [node.getText().split("\n")[0].trim()] : [];
+  return { targets, effects: sorted, complete };
 }
-// A line that names nothing, such as `return x`, or a field inside a larger value, changes what surrounds it.
-if (node) for (const next of climb(node).follow) follow(next, null, 1, "proven");
-while (queue.length) spread(queue.shift());
-
-const sorted = [...effects.values()].sort((a, b) => a.distance - b.distance);
-const targets = names.length ? names.map(label) : node ? [node.getText().split("\n")[0].trim()] : [];
-process.stdout.write(JSON.stringify({ targets, effects: sorted, complete }));
 
 // ---- What is on the line ----
 
 function onLine() {
-  const source = program.getSourceFile(start);
+  const source = program.getSourceFile(path.join(repo, question.file));
   const nothing = { names: [], node: null };
   if (!source || question.line < 1 || question.line > source.getLineStarts().length) return nothing;
   const from = source.getLineStarts()[question.line - 1];
@@ -102,12 +106,8 @@ function follow(name, because, distance, confidence, setters = false) {
 
 function spread({ name, because, distance, confidence, setters }) {
   const fileName = name.getSourceFile().fileName;
-  for (const group of service.findReferences(fileName, name.getStart()) || []) {
-    for (const reference of group.references) {
-      const used = nodeAt(reference.fileName, reference.textSpan.start);
-      if (used && used !== name && (setters || !isSetter(used))) reach(used, name, because, distance, confidence);
-    }
-  }
+  for (const used of references(name)) if (setters || !isSetter(used)) reach(used, name, because, distance, confidence);
+  for (const used of receivedUses(name)) reach(used, name, because, distance, confidence);
   if (setters) for (const used of schemaFieldUses(name)) reach(used, name, because, distance, confidence);
   const owner = path.relative(repo, fileName).split(path.sep).join("/");
   if (!isTopLevel(name)) return;
@@ -119,6 +119,64 @@ function spread({ name, because, distance, confidence, setters }) {
     const call = callAt(link.site);
     if (call) reach(call, name, because, distance, link.confidence === "likely" ? "likely" : confidence, link.reason);
   }
+}
+
+// Everything that a change to *name* touches. Changing an import touches only its own file. A name that belongs to a
+// library, such as React's `className`, is shared by code that has nothing else in common, so it is not followed.
+function references(name) {
+  if (looked.has(name)) return looked.get(name);
+  const source = name.getSourceFile();
+  const groups = service.findReferences(source.fileName, name.getStart()) || [];
+  const isImport = Boolean(ts.findAncestor(name, ts.isImportDeclaration));
+  const found = isImport
+    ? groups.flatMap((group) => group.references).filter((reference) => reference.fileName === source.fileName)
+    : groups.filter((group) => !isLibrary(group.definition.fileName)).flatMap((group) => group.references);
+  // TypeScript's order depends on what it was asked before.
+  found.sort((a, b) => (a.fileName < b.fileName ? -1 : a.fileName > b.fileName ? 1 : a.textSpan.start - b.textSpan.start));
+  const uses = found.map((r) => nodeAt(r.fileName, r.textSpan.start)).filter((used) => used && used !== name);
+  looked.set(name, uses);
+  return uses;
+}
+
+function isLibrary(fileName) {
+  return /\/node_modules\/|\/typescript\/lib\//.test(fileName);
+}
+
+function isLibraryName(name) {
+  let symbol = checker.getSymbolAtLocation(name);
+  if (ts.isJsxAttribute(name.parent)) symbol = checker.getContextualType(name.parent.parent)?.getProperty(label(name));
+  if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+  return Boolean(symbol?.declarations?.length) && symbol.declarations.every((d) => isLibrary(d.getSourceFile().fileName));
+}
+
+// Where a component uses an attribute it was given, when the attribute's name belongs to a library.
+function receivedUses(name) {
+  if (!ts.isJsxAttribute(name.parent) || !isLibraryName(name)) return [];
+  const component = componentOf(name.parent.parent.parent.tagName);
+  const [props] = component?.parameters || [];
+  if (!props) return [];
+  if (ts.isObjectBindingPattern(props.name)) {
+    return props.name.elements.filter((e) => label(e.propertyName || e.name) === label(name)).map((e) => e.propertyName || e.name);
+  }
+  const uses = [];
+  (function look(n) {
+    const given = ts.isPropertyAccessExpression(n) && n.name.text === label(name) && ts.isIdentifier(n.expression);
+    if (given && checker.getSymbolAtLocation(n.expression)?.valueDeclaration === props) uses.push(n.name);
+    ts.forEachChild(n, look);
+  })(component);
+  return uses;
+}
+
+// The function behind `<Button />`, also when it is wrapped, as in `forwardRef(...)`.
+function componentOf(tag) {
+  let symbol = checker.getSymbolAtLocation(tag);
+  if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+  const declaration = symbol?.valueDeclaration;
+  if (!declaration || !isOurs(declaration.getSourceFile().fileName)) return null;
+  if (ts.isFunctionLike(declaration)) return declaration;
+  let made = ts.isVariableDeclaration(declaration) ? declaration.initializer : null;
+  while (made && ts.isCallExpression(made)) made = made.arguments[0];
+  return made && ts.isFunctionLike(made) ? made : null;
 }
 
 // *used* is one place that depends on *name*: record it, then follow whatever it changes in turn.

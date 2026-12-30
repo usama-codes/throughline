@@ -1,5 +1,6 @@
 // What Ripple and Trace both need: the repo opened in TypeScript, and ways to find things in it.
 "use strict";
+const fs = require("fs");
 const path = require("path");
 const { projectOf } = require("./project.js");
 
@@ -22,7 +23,18 @@ exports.openRepo = function (ts, repo, file) {
   });
   const program = service.getProgram();
   const checker = program.getTypeChecker();
-  return { service, program, checker, label, imported, functionName, siteOf, isOurs, nodeAt, callAt, convexRefs };
+  return { service, program, checker, label, imported, functionName, siteOf, isOurs, nodeAt, callAt, convexRefs, answerEach };
+
+  // Answers many questions with the repo opened once. `null` for a file outside this project: asked about on its own,
+  // that file would be added to the project, which could change the answer.
+  function answerEach(lines, answer) {
+    const known = new Set([start, ...project.files]);
+    for (const [file, line] of lines) {
+      const inside = known.has(path.join(repo, file));
+      // Not process.stdout: when the reader is slow, that keeps every answer in memory until the end.
+      fs.writeSync(1, JSON.stringify(inside ? answer(file, line) : null) + "\n");
+    }
+  }
 
   function imported(declaration) {
     const clause = declaration.importClause;

@@ -2,6 +2,7 @@
 //
 // Usage: node trace.js <typescript folder> <repo>, with {file, line, links, database, gaps} as JSON on stdin.
 // Without a line it lists the actions a trace can start from.
+// With *lines*, a list of [file, line], it answers each one on its own line of output.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -45,7 +46,8 @@ let loops = 0;
 let passed = new Map(); // parameter -> the function given for it
 let sure = true;
 
-process.stdout.write(JSON.stringify(question.line ? traceFrom(startAt(question.line)) : { actions: actions() }));
+if (question.lines) code.answerEach(question.lines, (file, line) => traceFrom(startAt(file, line)));
+else process.stdout.write(JSON.stringify(question.line ? traceFrom(startAt(question.file, question.line)) : { actions: actions() }));
 
 // ---- The answer ----
 
@@ -411,8 +413,8 @@ function calledName(n) {
 
 // ---- Where a trace can start ----
 
-function startAt(line) {
-  const source = program.getSourceFile(path.join(repo, question.file));
+function startAt(file, line) {
+  const source = program.getSourceFile(path.join(repo, file));
   if (!source) return null;
   const lineOf = (position) => source.getLineAndCharacterOfPosition(position).line + 1;
   let begins = null;
