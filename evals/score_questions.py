@@ -13,7 +13,7 @@ from pathlib import Path
 
 from throughline.ai import MODEL, CannotAsk, ask_gemini
 from throughline.library import Library
-from throughline.question import pick_actions
+from throughline.question import find_start, think
 from throughline.trace import find_actions, gather_facts
 
 SECONDS_BETWEEN = 4.5  # a free key allows 15 questions a minute
@@ -48,10 +48,10 @@ def score(picked: list[dict], expected: list[str]) -> str:
     return "in top 3" if any(is_expected(p, expected) for p in picked) else "wrong"
 
 
-def ask(question: str, actions: list[dict], start: float) -> tuple[list[dict], float]:
+def ask(question: str, actions: list[dict], lines: dict[str, list[str]], start: float) -> tuple[list[dict], float]:
     time.sleep(max(0, start - time.monotonic()))
     started = time.monotonic()
-    return pick_actions(question, actions, ask_gemini), time.monotonic() - started
+    return find_start(question, actions, lines, ask_gemini, think).actions, time.monotonic() - started
 
 
 def main() -> None:
@@ -60,10 +60,11 @@ def main() -> None:
     for id, asked in key.items():
         repo = Library.default().repo(id)
         actions = find_actions(repo.root, gather_facts(repo.root, repo.graph()))["actions"]
+        lines = {path: repo.read(path).split("\n") for path in repo.files()}
         for question, expected in asked:
             if missing := [e for e in expected if not any(is_expected(a, [e]) for a in actions)]:
                 sys.exit(f"The answer key names actions that do not exist in {id}: {missing}")
-            cases.append((question, expected, actions))
+            cases.append((question, expected, actions, lines))
     print(f"{len(cases)} questions; every expected action exists.", flush=True)
     if "--check" in sys.argv:
         return
@@ -72,10 +73,10 @@ def main() -> None:
     with ThreadPoolExecutor(4) as pool:
         now = time.monotonic()
         asking = [
-            pool.submit(ask, question, actions, now + n * SECONDS_BETWEEN)
-            for n, (question, _, actions) in enumerate(cases)
+            pool.submit(ask, question, actions, lines, now + n * SECONDS_BETWEEN)
+            for n, (question, _, actions, lines) in enumerate(cases)
         ]
-        for (question, expected, actions), answer in zip(cases, asking):
+        for (question, expected, actions, _), answer in zip(cases, asking):
             try:
                 picked, took = answer.result()
             except CannotAsk as error:

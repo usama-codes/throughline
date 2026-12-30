@@ -3,7 +3,7 @@ import json
 import pytest
 
 from throughline.ai import CannotAsk
-from throughline.answer import MOST_LINES, Excerpt, answer, gather_code
+from throughline.answer import MOST_LINES, MOST_LINES_OF_FILES, Excerpt, answer, gather_code, gather_files
 
 SAVE = """\
 import { check } from "./auth";
@@ -94,6 +94,13 @@ def test_the_total_is_limited():
     code = gather(graph=GRAPH | {"nodes": GRAPH["nodes"] | nodes}, steps=steps, files=files)
     assert 5 < len(code) < 30
     assert sum(e.end - e.start + 1 for e in code) <= MOST_LINES
+
+
+def test_picked_files_are_read_from_the_top_until_there_is_enough():
+    lines = {"a.ts": ["x"] * 5000, "b.ts": ["x"] * 30, "c.ts": ["x"] * 790, "d.ts": ["x"] * 700, "e.ts": ["x"] * 9}
+    code = gather_files(lines, list(lines))
+    assert [(e.file, e.start, e.end) for e in code[:3]] == [("a.ts", 1, 800), ("b.ts", 1, 30), ("c.ts", 1, 790)]
+    assert sum(e.end for e in code) <= MOST_LINES_OF_FILES
 
 
 CODE = [Excerpt("save.ts", 3, 8, "the code asked about"), Excerpt("auth.ts", 1, 3, "used by this code")]

@@ -30,5 +30,19 @@
     ["taxonomy", "How are pages protected from people who are not signed in?", [["middleware.ts", "app/(dashboard)/dashboard/layout.tsx", "app/(dashboard)/dashboard/page.tsx", "lib/session.ts"]]],
     ["taxonomy", "How does the editor save a post?", [["components/editor.tsx"]]],
     ["lost-and-found-app", "Does this app send text messages?", []]
+  ],
+  "unseen":  [
+    ["raqam-ai", "Which keyboard shortcuts are there?", [["lib/keyboard/shortcuts.ts", "components/keyboard/KeyboardShortcutsProvider.tsx", "components/keyboard/ShortcutsHelpDialog.tsx"]]],
+    ["raqam-ai", "How does a voice call know that I have stopped talking?", [["lib/voice/call-loop.ts", "hooks/useVoiceCall.ts", "hooks/useVoiceInput.ts"]]],
+    ["raqam-ai", "What kinds of files can be imported?", [["components/import/ImportUploader.tsx", "convex/imports.ts", "lib/finance/import/normalizer.ts", "lib/finance/import/csv.ts", "app/(clerk)/(app)/import/page.tsx"]]],
+    ["raqam-ai", "Which AI companies can I use my own key for?", [["lib/ai/providers.ts", "convex/aiKeys.ts", "convex/schema.ts", "components/ai-key/AiKeyFields.tsx", "components/ai-key/AiKeySettings.tsx"]]],
+    ["raqam-ai", "Which things does the app send notifications about?", [["convex/notifications.ts", "lib/notifications/templates.ts", "convex/proactive.ts"]]],
+    ["raqam-ai", "Does this app connect to my bank account?", []],
+    ["lost-and-found-app", "How does the app remember that I like dark mode?", [["src/lib/theme-context.tsx"]]],
+    ["lost-and-found-app", "How big can an uploaded photo be?", [["src/app/items/new/page.tsx"]]],
+    ["lost-and-found-app", "How does the app make sure an email address is real?", [["src/lib/email-validation.ts", "src/app/api/auth/signup/route.ts", "src/app/api/auth/verify-email/route.ts", "src/lib/email.ts"]]],
+    ["taxonomy", "Where do the blog posts come from?", [["contentlayer.config.js", "app/(marketing)/blog/page.tsx", "app/(marketing)/blog/[...slug]/page.tsx"]]],
+    ["taxonomy", "Which ways of signing in are there?", [["lib/auth.ts", "components/user-auth-form.tsx"]]],
+    ["taxonomy", "How does the table of contents follow what I am reading?", [["components/toc.tsx"]]]
   ]
 }

@@ -10,8 +10,16 @@ def test_without_a_key_it_says_what_to_do(monkeypatch):
         ai.ask_gemini("hello", {})
 
 
-@pytest.mark.parametrize(("status", "words"), [(429, "limit"), (400, "could not answer"), (None, "could not answer")])
-def test_a_failure_is_explained_without_details(monkeypatch, status, words):
+@pytest.mark.parametrize(
+    ("status", "details", "words"),
+    [
+        (429, "limit: 15 requests per minute, key 123", "Try again in a minute"),
+        (429, "limit: 500 requests per day, key 123", "for today"),
+        (400, "key 123", "could not answer"),
+        (None, "key 123", "could not answer"),
+    ],
+)
+def test_a_failure_is_explained_without_details(monkeypatch, status, details, words):
     class Failing:
         def __init__(self, **_):
             self.interactions = self
@@ -23,7 +31,7 @@ def test_a_failure_is_explained_without_details(monkeypatch, status, words):
             pass
 
         def create(self, **_):
-            error = RuntimeError("secret detail")
+            error = RuntimeError(details)
             error.status_code = status  # type: ignore[attr-defined]
             raise error
 
@@ -31,7 +39,7 @@ def test_a_failure_is_explained_without_details(monkeypatch, status, words):
     monkeypatch.setattr(ai.genai, "Client", Failing)
     with pytest.raises(CannotAsk, match=words) as failure:
         ai.ask_gemini("hello", {})
-    assert "secret" not in str(failure.value)
+    assert "123" not in str(failure.value)
 
 
 def test_the_client_stays_open_until_gemini_answers(monkeypatch):

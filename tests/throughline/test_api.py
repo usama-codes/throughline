@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from throughline import api, live
 from throughline.library import Library
+from throughline.question import Start
 
 
 @pytest.fixture
@@ -195,19 +196,19 @@ def test_a_trace_only_starts_in_tracked_source(client):
 def asked(monkeypatch) -> list[str]:
     asked: list[str] = []
 
-    def pick(question, actions, _ask):
+    def pick(question, actions, _lines, *_ask):
         asked.append(question)
-        return actions[:1]
+        return Start(actions[:1], [])
 
     monkeypatch.setattr(live, "gather_facts", lambda *_: {})
     monkeypatch.setattr(live, "find_actions", lambda *_: {"actions": [{"name": "save"}, {"name": "delete"}]})
-    monkeypatch.setattr(api, "pick_actions", pick)
+    monkeypatch.setattr(api, "find_start", pick)
     return asked
 
 
 def test_a_question_is_answered_with_actions_from_the_list(client, asked):
     answer = client.get("/repos/shop/ask", params={"question": "how is it saved?"})
-    assert answer.json() == {"actions": [{"name": "save"}]}
+    assert answer.json() == {"actions": [{"name": "save"}], "answer": None}
 
 
 def test_the_same_question_is_paid_for_once(client, asked):
@@ -226,11 +227,11 @@ def test_a_question_the_ai_cannot_take_is_explained_and_not_kept(client, asked, 
     def refuse(*_):
         raise api.CannotAsk("Try again later.")
 
-    works = api.pick_actions
-    monkeypatch.setattr(api, "pick_actions", refuse)
+    works = api.find_start
+    monkeypatch.setattr(api, "find_start", refuse)
     answer = client.get("/repos/shop/ask", params={"question": "save"})
     assert (answer.status_code, answer.json()["detail"]) == (503, "Try again later.")
-    monkeypatch.setattr(api, "pick_actions", works)
+    monkeypatch.setattr(api, "find_start", works)
     assert client.get("/repos/shop/ask", params={"question": "save"}).status_code == 200
 
 
@@ -256,6 +257,14 @@ def test_answers_about_a_file_or_a_line_and_pays_once(client, explained, place):
         found = client.get("/repos/shop/answer", params=place | {"question": question}).json()
         assert found["statements"][0]["site"] == {"file": "src/price.ts", "line": 1}
     assert len(explained) == 1
+
+
+def test_a_question_no_action_answers_is_answered_from_the_picked_files(client, asked, explained, monkeypatch):
+    monkeypatch.setattr(api, "find_start", lambda _q, _actions, lines, *_ask: Start([], list(lines)))
+    found = client.get("/repos/shop/ask", params={"question": "What is the rate?"}).json()
+    assert found["actions"] == []
+    assert found["answer"]["statements"][0]["site"] == {"file": "src/price.ts", "line": 1}
+    assert "about this app." in explained[0]
 
 
 @pytest.mark.parametrize("path", [".env.local", "src/untracked.ts", "../shop/src/price.ts"])

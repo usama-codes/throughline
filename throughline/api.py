@@ -10,8 +10,8 @@ from typing import Any, Protocol
 from fastapi import FastAPI, HTTPException, Request, Response
 
 from throughline.ai import CannotAsk, ask_gemini
-from throughline.answer import answer, explain, gather_code
-from throughline.question import pick_actions
+from throughline.answer import answer, explain, gather_code, gather_files
+from throughline.question import find_start, think
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +72,9 @@ def create_app(shelf: Shelf, analysis: Analysis, examples: list[dict] | None = N
             raise HTTPException(404, "That file is not part of this repo's source code.")
         return repo.read(file)
 
+    def lines_of(repo: Code) -> dict[str, list[str]]:
+        return {path: repo.read(path).split("\n") for path in repo.files()}
+
     @app.get("/repos")
     def repos() -> list[dict]:
         return [{"id": repo.id, "name": repo.name, "files": len(repo.files())} for repo in shelf.repos()]
@@ -106,14 +109,18 @@ def create_app(shelf: Shelf, analysis: Analysis, examples: list[dict] | None = N
 
     @app.get("/repos/{id}/ask")
     def ask(id: str, question: str) -> dict:
-        """The actions a question is about."""
-        return asked(
-            repo_of(id),
-            None,
-            None,
-            question,
-            lambda q: {"actions": pick_actions(q, actions(id)["actions"], ask_gemini)},
-        )
+        """The actions a question is about. When it is about something else, an answer from the code instead."""
+        repo = repo_of(id)
+
+        def work(question: str) -> dict:
+            lines = lines_of(repo)
+            start = find_start(question, actions(id)["actions"], lines, ask_gemini, think)
+            if not start.files:
+                return {"actions": start.actions, "answer": None}
+            code = gather_files(lines, start.files)
+            return {"actions": [], "answer": answer(question, None, None, code, lines, explain)}
+
+        return asked(repo, None, None, question, work)
 
     @app.get("/repos/{id}/answer")
     def answer_about(id: str, file: str, question: str, line: int | None = None) -> dict:
@@ -124,7 +131,7 @@ def create_app(shelf: Shelf, analysis: Analysis, examples: list[dict] | None = N
         def work(question: str) -> dict:
             steps = trace(id, file, line)["steps"] if line else []
             effects = ripple(id, file, line)["effects"] if line else []
-            lines = {path: repo.read(path).split("\n") for path in repo.files()}
+            lines = lines_of(repo)
             code = gather_code(lines, repo.graph(), file, line, steps, effects)
             return answer(question, file, line, code, lines, explain)
 

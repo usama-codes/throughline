@@ -1,6 +1,7 @@
-"""Answer a question about a file, a function or a step.
+"""Answer a question about a file, a function, a step or the whole repo.
 
-Code analysis chooses what the AI reads: the function asked about, what it uses and what uses it. Every statement must
+Code analysis chooses what the AI reads: the function asked about, what it uses and what uses it. For a question about
+the whole repo, it reads the files that `question.py` picked. Every statement must
 give the number of a line it read and copy a few words from it. A statement that fails either check is dropped.
 This proves the line is real, not that the statement about it is true.
 """
@@ -17,8 +18,11 @@ MOST_AROUND = 150  # the function asked about
 MOST_CONNECTED = 80  # one connected function
 AROUND_USE = 6  # lines on each side of a place that uses this code
 MOST_USES = 8
+MOST_LINES_OF_FILES = 2000  # sent for a question about the whole repo
+MOST_OF_ONE_FILE = 800
+LEAST_OF_ONE_FILE = 50  # less than this is not worth sending
 NEAR = 2  # how many steps away a use may be
-explain = partial(ask_gemini, thinking="low", seconds=12)  # harder than picking from a list, so it gets more of both
+explain = partial(ask_gemini, thinking="low", seconds=20)  # harder than picking from a list, so it gets more of both
 
 Lines = dict[str, list[str]]
 
@@ -50,7 +54,8 @@ You explain code to a developer who did not write it. Answer their question usin
   "quote" copy a few words exactly from that line.
 - Do not mention line numbers in the text; they are shown separately.
 - For a yes or no question, begin with yes or no. If the code would have to do something for it to be yes, and it
-  does not, the answer is no.
+  does not, the answer is no. If no line is about it at all, there is nothing to quote: give no statements, and say
+  in "missing" that the code has nothing about it.
 - "Why does it do this?" usually asks what the result is needed for. Follow where it is used and say that.
 - Parts marked "uses this code" are the places that call it or depend on it.
 - "missing": use it only for a part of the question you could not answer from the code, such as a reason nobody
@@ -86,13 +91,29 @@ def gather_code(
     return chosen
 
 
+def gather_files(lines: Lines, files: list[str]) -> list[Excerpt]:
+    """The code to read for a question about the whole repo: *files* from the top, the most important one first."""
+    chosen, left = [], MOST_LINES_OF_FILES
+    for file in files:
+        size = min(len(lines[file]), MOST_OF_ONE_FILE, left)
+        if size == len(lines[file]) or size >= LEAST_OF_ONE_FILE:
+            chosen.append(Excerpt(file, 1, size, "picked by the AI"))
+            left -= size
+    return chosen
+
+
 def answer(
-    question: str, file: str, line: int | None, code: list[Excerpt], lines: Lines, ask: Callable[[str, dict], str]
+    question: str,
+    file: str | None,
+    line: int | None,
+    code: list[Excerpt],
+    lines: Lines,
+    ask: Callable[[str, dict], str],
 ) -> dict:
     """What the AI says about *code*, one checked statement at a time."""
     sites = [(excerpt.file, n) for excerpt in code for n in range(excerpt.start, excerpt.end + 1)]
-    place = file
-    if line and (file, line) in sites:
+    place = file or "this app"
+    if file and line and (file, line) in sites:
         place = f"line {sites.index((file, line)) + 1} and the function it is in"
     text = ask(PROMPT.format(code=_numbered(code, lines), place=place, question=json.dumps(question)), ANSWER)
     statements, missing = _parsed(text)

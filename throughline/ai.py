@@ -19,7 +19,7 @@ class CannotAsk(Exception):
     """The AI could not be asked. The message is safe to show to anyone."""
 
 
-def ask_gemini(prompt: str, schema: dict, model: str = MODEL, thinking: str = "minimal", seconds: float = 8) -> str:
+def ask_gemini(prompt: str, schema: dict, model: str = MODEL, thinking: str = "minimal", seconds: float = 12) -> str:
     """The model's reply, as JSON text in the shape of *schema*. When Gemini is busy, it is asked once more."""
     key = os.getenv("GEMINI_API_KEY")
     if not key:
@@ -43,6 +43,10 @@ def ask_gemini(prompt: str, schema: dict, model: str = MODEL, thinking: str = "m
                 time.sleep(RETRY_AFTER_SECONDS)
                 continue
             logger.exception("Gemini did not answer")
+            if status == 429 and "per day" in str(error):
+                raise CannotAsk(
+                    "The AI has reached its limit for today. Everything that does not need it still works."
+                ) from None
             if status == 429:
                 raise CannotAsk("The AI has reached its limit. Try again in a minute.") from None
             if status >= 500:
