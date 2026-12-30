@@ -8,8 +8,11 @@ file and line and says why it is there.
 
 ![A change to one line of convex/goals.ts, followed through a hook to a button on the goals page](docs/images/ripple.png)
 
-> **Status: early.** Ripple, Trace and Ask all work on your own computer. There is
-> no public demo yet.
+**[Try the live demo](https://throughline-gray.vercel.app)** on three real repos,
+with nothing to install. It is slower than running it yourself, and each visitor
+can open 15 AI question pages in ten minutes.
+
+> **Status: early.** Ripple, Trace and Ask all work. See [known limits](#known-limits).
 
 ## What it does
 
