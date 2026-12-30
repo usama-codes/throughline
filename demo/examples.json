@@ -2,11 +2,14 @@
   {"repo": "raqam-ai", "question": "What happens when a user creates a goal?"},
   {"repo": "raqam-ai", "question": "How does the app read a photo of a receipt?"},
   {"repo": "raqam-ai", "question": "What happens when a user sends a message to the AI?"},
+  {"repo": "raqam-ai", "question": "How does the app switch between Urdu and English?"},
   {"repo": "raqam-ai", "file": "convex/goals.ts", "line": 146, "question": "When is a goal marked as completed?"},
   {"repo": "raqam-ai", "file": "convex/goals.ts", "line": 165, "question": "Can someone delete another user's goal?"},
   {"repo": "lost-and-found-app", "question": "What happens when someone reports a lost item?"},
   {"repo": "lost-and-found-app", "question": "How does the owner prove an item is theirs?"},
+  {"repo": "lost-and-found-app", "question": "How long does a login last?"},
   {"repo": "lost-and-found-app", "file": "src/app/api/auth/login/route.ts", "line": 71, "question": "Does it say whether the email or the password was wrong?"},
   {"repo": "taxonomy", "question": "How does a user start writing a new post?"},
+  {"repo": "taxonomy", "question": "What is the difference between the free and pro plan?"},
   {"repo": "taxonomy", "file": "app/api/posts/route.ts", "line": 61, "question": "How many posts can a free user create?"}
 ]

@@ -25,11 +25,13 @@ Gap: the call cannot be read, or the function was passed in.
 - taxonomy: opening a settings page was said to send its form. That was an
   invented step: `handleSubmit(save)` only prepares the handler.
 
-## Checked, but not measured
+## Measured
+54 of 55 expected steps found, none invented. See 0012.
+
+## Also checked
 In raqam-ai, 4 Convex functions named in frontend code are not reached by any
 action found. `categories.create` is never used and one is called through
-`anyApi`, but two are real misses: dismissing the monthly summary and voice input. There is no answer
-key for whole traces yet; the 20 hand-written ones are needed.
+`anyApi`, but two are real misses: dismissing the monthly summary and voice input.
 
 ## Known limits
 - Checks that stop early (`if (!token) return`) are not shown.

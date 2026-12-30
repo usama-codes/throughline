@@ -19,8 +19,14 @@ can open 15 AI question pages in ten minutes.
 - **Ripple:** what could a change to this line affect, directly and indirectly?
 - **Trace:** ask "what happens when a user creates a goal?" and get the steps in
   order, from the page to the database. Or pick from a list of actions.
-- **Ask:** questions about any file, function or step. Every statement in the
-  answer links to the line it came from.
+- **Ask:** questions about the whole repo, or about any file, function or step.
+  Every statement in the answer links to the line it came from.
+- **Two small diagrams:** which pages use which data, and where each step of one
+  request runs. Never the whole graph.
+
+![Pages of the app joined to the database tables they use, with one page picked](docs/images/map.png)
+
+![One request drawn in three lanes, screen, server and database, next to its steps](docs/images/request.png)
 
 ![A plain-English question, the action it matched, and the steps down to the database](docs/images/ask.png)
 
@@ -32,9 +38,10 @@ follow is reported as a gap, never guessed.
 
 AI (Gemini) does two jobs:
 
-- **It matches your question to an action** the analysis found. It cannot add an
-  action or a step, and sees only names and file paths.
-- **It explains code in Ask.** The analysis picks the code it reads. Each statement
+- **It matches your question to an action** the analysis found, or picks which files
+  to read when no action fits. It chooses from lists, so it cannot add an action, a
+  step or a file, and at this point it sees only names and file paths.
+- **It explains code in Ask,** from those files or from code the analysis picked. Each statement
   must copy words from a line, and is dropped if they are not on it. That proves the line is real, not that the explanation is right.
 
 ## Measured results
@@ -59,8 +66,19 @@ ourselves, so expect less from other people's.
 
 The scores in the table are **after** fixing what the first runs got wrong, so expect
 lower ones on new repos. The first runs' mistakes are in
-[docs/decisions](docs/decisions). **Ripple's results
-and Trace's steps are not measured yet.**
+[docs/decisions](docs/decisions).
+
+**Trace and Ripple** were scored against ten answers each, written from the source
+before running the tool:
+
+| | Expected | Found | Missed | Extra |
+|---|---|---|---|---|
+| Trace steps | 55 | 54 | 1 | 2, both real calls |
+| Ripple lines | 72 | 48 | 24 | 234, not sorted into true and noise |
+
+**Ripple is the weak part:** it misses a third of what matters and lists far too
+much. The answers were written by an AI assistant that helped build this, and no
+person has checked them yet. See [0012](docs/decisions/0012-by-hand.md).
 
 ## Known limits
 

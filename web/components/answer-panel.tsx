@@ -55,7 +55,7 @@ export async function RepoAnswerPanel({ repo, ask, file, line }: { repo: string;
   return (
     <>
       <Marks sites={answer.statements.map((s) => s.site)} start={{ file: "", line: 0 }} file={file} />
-      <p className="asked">You asked about the whole repo: “{ask}”</p>
+      <p className="asked">You asked about the whole repo: <Link href={hrefTo(repo, { ask })} prefetch={false}>“{ask}”</Link></p>
       <Statements repo={repo} answer={answer} place={{ ask }} chosen={line ? { file, line } : null} />
     </>
   );

@@ -490,6 +490,24 @@ ol {
   color: var(--muted);
 }
 
+.picked .box:not(.start) rect {
+  fill: var(--surface);
+}
+
+.actions .statements {
+  margin-top: 0.75rem;
+}
+
+.actions .statements .reason {
+  font-size: inherit;
+  color: var(--ink);
+}
+
+.actions .statements li a:hover {
+  background: var(--surface);
+  text-decoration: none;
+}
+
 /* Workspace */
 .workspace {
   height: 100dvh;

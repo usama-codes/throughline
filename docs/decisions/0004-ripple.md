@@ -23,9 +23,8 @@ that calls them. Tests are included and marked.
 - `setItems(x)` is followed to `items`.
 - Convex schema fields are matched by table, because Convex's types hide them.
 
-## Not measured
-There is no answer key for Ripple yet, only unit tests and results read by eye.
-The 20 hand-written ripples are needed before quoting any accuracy.
+## Measured
+48 of 72 expected lines found, with 234 more. See 0012.
 
 ## Known limits
 - A value passed into a function or callback is not followed inside it, so
