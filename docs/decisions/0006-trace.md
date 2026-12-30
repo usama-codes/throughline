@@ -2,7 +2,7 @@
 
 Date: 2026-12-29. The rule was set at the start: code finds the connections, AI
 only interprets the question. So the steps use no AI. How a plain-English
-question picks its starting point is a separate decision, still open.
+question picks its starting point is a separate decision: 0007.
 
 ## How it works (`throughline/trace.js`)
 1. Start at a function and read it in the order it runs.

@@ -15,7 +15,7 @@ from throughline.library import Library
 from throughline.question import MODEL, CannotAsk, ask_gemini, pick_actions
 from throughline.trace import find_actions, gather_facts
 
-SECONDS_BETWEEN = 2  # raise this if a free key reaches its limit per minute
+SECONDS_BETWEEN = 4.5  # a free key allows 15 questions a minute
 
 
 def is_expected(action: dict, expected: list[str]) -> bool:
@@ -47,8 +47,8 @@ def score(picked: list[dict], expected: list[str]) -> str:
     return "in top 3" if any(is_expected(p, expected) for p in picked) else "wrong"
 
 
-def ask(question: str, actions: list[dict], wait: float) -> tuple[list[dict], float]:
-    time.sleep(wait)
+def ask(question: str, actions: list[dict], start: float) -> tuple[list[dict], float]:
+    time.sleep(max(0, start - time.monotonic()))
     started = time.monotonic()
     return pick_actions(question, actions, ask_gemini), time.monotonic() - started
 
@@ -69,14 +69,18 @@ def main() -> None:
 
     totals: dict[str, dict[str, int]] = {"ai": {}, "words": {}}
     with ThreadPoolExecutor(4) as pool:
-        waits = [n % 4 * SECONDS_BETWEEN if n < 4 else SECONDS_BETWEEN * 3 for n in range(len(cases))]
-        asking = [pool.submit(ask, question, actions, wait) for (question, _, actions), wait in zip(cases, waits)]
+        now = time.monotonic()
+        asking = [
+            pool.submit(ask, question, actions, now + n * SECONDS_BETWEEN)
+            for n, (question, _, actions) in enumerate(cases)
+        ]
         for (question, expected, actions), answer in zip(cases, asking):
             try:
                 picked, took = answer.result()
             except CannotAsk as error:
-                pool.shutdown(cancel_futures=True)
-                sys.exit(f"Stopped at {question!r}: {error}")
+                totals["ai"]["no answer"] = totals["ai"].get("no answer", 0) + 1
+                print(f"no answer  {question}: {error}", flush=True)
+                continue
             results = {"ai": score(picked, expected), "words": score(by_words(question, actions), expected)}
             for way, result in results.items():
                 totals[way][result] = totals[way].get(result, 0) + 1

@@ -56,7 +56,7 @@ export function ActionList({ repo, actions, children }: { repo: string; actions:
   );
 }
 
-export function ActionLink({ repo, action }: { repo: string; action: Action }) {
+export function ActionLink({ repo, action, where }: { repo: string; action: Action; where?: boolean }) {
   const title = titleOf(action);
   return (
     <Link href={hrefTo(repo, { ...action.site, trace: action.site })} prefetch={false}>
@@ -66,6 +66,11 @@ export function ActionLink({ repo, action }: { repo: string; action: Action }) {
         {(action.label || action.component) && ". "}
         {action.reaches.slice(0, 4).join(", ")}
       </span>
+      {where && (
+        <span className="where">
+          {action.site.file}:{action.site.line}
+        </span>
+      )}
     </Link>
   );
 }

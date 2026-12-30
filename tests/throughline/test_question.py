@@ -80,6 +80,12 @@ def test_a_failure_is_explained_without_details(monkeypatch, status, words):
         def __init__(self, **_):
             self.interactions = self
 
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
         def create(self, **_):
             error = RuntimeError("secret detail")
             error.status_code = status  # type: ignore[attr-defined]
@@ -90,3 +96,31 @@ def test_a_failure_is_explained_without_details(monkeypatch, status, words):
     with pytest.raises(CannotAsk, match=words) as failure:
         question.ask_gemini("hello")
     assert "secret" not in str(failure.value)
+
+
+def test_the_client_stays_open_until_gemini_answers(monkeypatch):
+    """Why: the SDK closes a client as soon as nothing holds it, even while its request is being sent."""
+
+    class Interactions:
+        closed = False
+
+        def create(self, **_):
+            assert not self.closed
+            return type("Reply", (), {"output_text": "hi"})
+
+    class Client:
+        def __init__(self, **_):
+            self.interactions = Interactions()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            self.interactions.closed = True
+
+        def __del__(self):
+            self.interactions.closed = True
+
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setattr(question.genai, "Client", Client)
+    assert question.ask_gemini("hello") == "hi"

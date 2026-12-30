@@ -10,12 +10,15 @@ import os
 from collections.abc import Callable
 
 from google import genai
+from google.genai import types
 
 logger = logging.getLogger(__name__)
 
 MODEL = "gemini-3.5-flash-lite"
 MOST_PICKED = 3
-TIMEOUT_SECONDS = 20
+TIMEOUT_SECONDS = 8  # an answer usually takes 1 to 4
+# Gemini is sometimes busy for a moment. Left alone, the SDK retries for minutes while someone waits.
+RETRY = types.HttpRetryOptions(attempts=2, initial_delay=0.5, max_delay=2, http_status_codes=[500, 502, 503, 504])
 
 ANSWER = {
     "type": "object",
@@ -61,18 +64,22 @@ def ask_gemini(prompt: str) -> str:
     if not key:
         raise CannotAsk("Questions need a Gemini key. Set GEMINI_API_KEY, or pick an action from the list.")
     try:
-        reply = genai.Client(api_key=key).interactions.create(
-            model=MODEL,
-            input=prompt,
-            store=False,
-            timeout=TIMEOUT_SECONDS,
-            response_format={"type": "text", "mime_type": "application/json", "schema": ANSWER},
-            generation_config={"thinking_level": "minimal"},
-        )
+        # `with` holds the client; otherwise the SDK closes it before the request is sent.
+        with genai.Client(api_key=key, http_options=types.HttpOptions(retry_options=RETRY)) as client:
+            reply = client.interactions.create(
+                model=MODEL,
+                input=prompt,
+                store=False,
+                timeout=TIMEOUT_SECONDS,
+                response_format={"type": "text", "mime_type": "application/json", "schema": ANSWER},
+                generation_config={"thinking_level": "minimal"},
+            )
     except Exception as error:  # the SDK's error classes are private
         logger.exception("Gemini did not answer")
         if getattr(error, "status_code", None) == 429:
-            raise CannotAsk("The AI has reached its limit for now. Pick an action from the list instead.") from None
+            raise CannotAsk(
+                "The AI has reached its limit. Try again in a minute, or pick an action from the list."
+            ) from None
         raise CannotAsk("The AI could not answer. Try again, or pick an action from the list.") from None
     return reply.output_text or ""  # type: ignore[union-attr]  # not streamed
 

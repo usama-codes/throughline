@@ -20,7 +20,7 @@ export async function Picked({ repo, ask }: Props) {
           <h3>AI matched your question to</h3>
           <ul>
             <li>
-              <ActionLink repo={repo} action={best} />
+              <ActionLink repo={repo} action={best} where />
             </li>
           </ul>
           {others.length > 0 && (
@@ -29,7 +29,7 @@ export async function Picked({ repo, ask }: Props) {
               <ul>
                 {others.map((action) => (
                   <li key={`${action.site.file}:${action.site.line}:${action.name}`}>
-                    <ActionLink repo={repo} action={action} />
+                    <ActionLink repo={repo} action={action} where />
                   </li>
                 ))}
               </ul>
