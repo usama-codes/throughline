@@ -32,3 +32,10 @@ test("a question is kept in the address, unless it is blank", () => {
   expect(readPlace(query)).toEqual({ ask: "what happens when a user saves?" });
   expect(readPlace({ ask: "  " })).toEqual({});
 });
+
+test("a link keeps the question and the code it is about", () => {
+  const back = (href: string) => readPlace(Object.fromEntries(new URL(href, "http://x").searchParams));
+  const about = { file: "a.ts", line: 4 };
+  expect(back(hrefTo("shop", { file: "b.ts", line: 2, about, ask: "why?" }))).toEqual({ file: "b.ts", line: 2, about, ask: "why?" });
+  expect(back(hrefTo("shop", { about: { file: "a.ts" }, ask: "why?" }))).toEqual({ about: { file: "a.ts" }, ask: "why?" });
+});

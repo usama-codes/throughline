@@ -20,7 +20,7 @@ Gemini was the user's choice. This is a small, cheap model with a free tier, and
 picking from a list is a small job. The model is one constant.
 
 Gemini sees function names, button labels, file paths and what each action
-reaches. It never sees code. On a free key Google may use this to improve its
+reaches. For this job it sees no code. On a free key Google may use this to improve its
 products, so use a paid key for private repos.
 
 ## Measured (`evals/score_questions.py`)
@@ -37,7 +37,7 @@ after seeing the lists. Expect less from strangers' questions.
 
 ## Found on the way
 - The SDK closes a client nobody holds, even while its request is being sent.
-- It retries for minutes by default. Now: 8 seconds, then one more try.
+- It retries for minutes by default. Now: one quick retry (see 0008).
 - The free tier allows 15 questions a minute. Past that, the page says so and the
   list still works. Repeated questions are answered from memory.
 

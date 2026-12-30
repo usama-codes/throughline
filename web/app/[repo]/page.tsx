@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Code } from "@/components/code";
 import { FileList } from "@/components/file-list";
+import { AnswerPanel, AskAbout } from "@/components/answer-panel";
 import { AskedTrace, Picked } from "@/components/asked";
 import { ActionList } from "@/components/action-list";
 import { RippleLoading, RipplePanel } from "@/components/ripple-panel";
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function RepoPage({ params, searchParams }: Props) {
   const repo = decodeURIComponent((await params).repo);
-  const { file, line, change, trace, ask } = readPlace(await searchParams);
+  const { file, line, change, trace, about, ask } = readPlace(await searchParams);
   const [files, open] = await Promise.all([getFiles(repo), file ? getFile(repo, file) : null]);
 
   if (!files.ok) {
@@ -51,8 +52,16 @@ export default async function RepoPage({ params, searchParams }: Props) {
           <p className="notice">{open.message}</p>
         )}
       </main>
-      <aside className="panel" aria-label="What a change could affect">
-        {trace ? (
+      <aside className="panel" aria-label="About this code">
+        {file && open?.ok && <AskAbout repo={repo} about={about ?? { file, line }} ask={about && ask} />}
+        {about && ask ? (
+          <Suspense
+            key={`${about.file}:${about.line}:${ask}`}
+            fallback={<p className="following" role="status">Finding the connected code, then asking. This can take 10 seconds.</p>}
+          >
+            <AnswerPanel repo={repo} about={about} ask={ask} file={file} line={line} />
+          </Suspense>
+        ) : trace ? (
           <Suspense
             key={`${trace.file}:${trace.line}`}
             fallback={<p className="following" role="status">Following what runs. This takes a few seconds.</p>}
@@ -69,7 +78,7 @@ export default async function RepoPage({ params, searchParams }: Props) {
           </Suspense>
         ) : (
           <p className="invite">
-            {file ? "Click a line to see what a change there could affect." : "Pick an action to see what runs, step by step. Or open a file and click a line to see what a change could affect."}
+            {file ? "Click a line to see what a change there could affect, or ask about the whole file." : "Pick an action to see what runs, step by step. Or open a file and click a line to see what a change could affect."}
           </p>
         )}
       </aside>

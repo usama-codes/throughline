@@ -8,24 +8,31 @@ file and line and says why it is there.
 
 ![A change to one line of convex/goals.ts, followed through a hook to a button on the goals page](docs/images/ripple.png)
 
-> **Status: early.** Ripple works, and Trace answers plain-English questions.
-> There is no public demo yet.
+> **Status: early.** Ripple, Trace and Ask all work on your own computer. There is
+> no public demo yet.
 
 ## What it does
 
 - **Ripple:** what could a change to this line affect, directly and indirectly?
 - **Trace:** ask "what happens when a user creates a goal?" and get the steps in
   order, from the page to the database. Or pick from a list of actions.
-- **Ask** *(planned)*: questions about any file, function or step.
+- **Ask:** questions about any file, function or step. Every statement in the
+  answer links to the line it came from.
 
 ![A plain-English question, the action it matched, and the steps down to the database](docs/images/ask.png)
+
+![A question about one line, answered with a link to the line that shows it](docs/images/answer.png)
 
 Code analysis finds the connections, not AI. Each one is labelled **proven** (the
 code leaves one possibility) or **likely** (there is some doubt). What it cannot
 follow is reported as a gap, never guessed.
 
-AI (Gemini) does one job: it matches your question to an action the analysis
-found. It cannot add an action or a step. It sees names and file paths, not code.
+AI (Gemini) does two jobs:
+
+- **It matches your question to an action** the analysis found. It cannot add an
+  action or a step, and sees only names and file paths.
+- **It explains code in Ask.** The analysis picks the code it reads. Each statement
+  must copy words from a line, and is dropped if they are not on it. That proves the line is real, not that the explanation is right.
 
 ## Measured results
 
@@ -43,6 +50,9 @@ compared with what the tool found.
 **Plain-English questions:** the AI's first pick was right for 24 of 24 questions
 over three repos; matching words without AI got 8. We wrote the questions
 ourselves, so expect less from other people's.
+
+**Ask:** 10 of 10 on questions written after the instructions were final, and 13 of
+14 on the ones used to tune them. Also our own questions.
 
 The scores in the table are **after** fixing what the first runs got wrong, so expect
 lower ones on new repos. The first runs' mistakes are in
@@ -89,7 +99,7 @@ Throughline is a fork of [CodeBoarding](https://github.com/CodeBoarding/CodeBoar
 
 | From CodeBoarding | Built for Throughline |
 |---|---|
-| The analysis engine: finds functions and who calls whom | `throughline/`: network links, database steps, Ripple, Trace, questions, the API |
+| The analysis engine: finds functions and who calls whom | `throughline/`: network links, database steps, Ripple, Trace, Ask, the API |
 | Everything outside the folders on the right | `web/`: the web app |
 | | `evals/`: answer keys and scoring |
 | | `feasibility/`, `tests/throughline/`, `docs/decisions/` |

@@ -493,6 +493,49 @@ ol {
   background: var(--surface);
 }
 
+.about {
+  flex-wrap: wrap;
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.about label {
+  flex-basis: 100%;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.about input {
+  flex: 1;
+  padding: 0.5rem 0.7rem;
+  font: inherit;
+  color: inherit;
+  background: var(--ground);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.about .hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.about button {
+  padding: 0.5rem 0.9rem;
+}
+
+.missing {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed var(--muted);
+  border-radius: 6px;
+}
+
+.limits ul {
+  margin-top: 0.25rem;
+}
+
 .panel h2 {
   font-size: 0.875rem;
   font-weight: 700;
