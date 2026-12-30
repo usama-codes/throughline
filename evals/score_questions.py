@@ -11,8 +11,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from throughline.ai import MODEL, CannotAsk, ask_gemini
 from throughline.library import Library
-from throughline.question import MODEL, CannotAsk, ask_gemini, pick_actions
+from throughline.question import pick_actions
 from throughline.trace import find_actions, gather_facts
 
 SECONDS_BETWEEN = 4.5  # a free key allows 15 questions a minute

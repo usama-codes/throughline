@@ -232,3 +232,34 @@ def test_a_question_the_ai_cannot_take_is_explained_and_not_kept(client, asked, 
     assert (answer.status_code, answer.json()["detail"]) == (503, "Try again later.")
     monkeypatch.setattr(api, "pick_actions", works)
     assert client.get("/repos/shop/ask", params={"question": "save"}).status_code == 200
+
+
+@pytest.fixture
+def explained(monkeypatch) -> list[str]:
+    """The prompts the AI is sent."""
+    prompts: list[str] = []
+
+    def ask(prompt, _schema):
+        prompts.append(prompt)
+        return json.dumps({"statements": [{"text": "It is two.", "line": 1, "quote": "rate = 2"}], "missing": ""})
+
+    monkeypatch.setattr(api, "gather_facts", lambda *_: {})
+    monkeypatch.setattr(api, "find_trace", lambda *_: {"steps": [], "left_out": 0, "complete": True})
+    monkeypatch.setattr(api, "find_ripple", lambda *_: {"targets": [], "effects": [], "complete": True})
+    monkeypatch.setattr(api, "explain", ask)
+    return prompts
+
+
+@pytest.mark.parametrize("place", [{"file": "src/price.ts"}, {"file": "src/price.ts", "line": 1}])
+def test_answers_about_a_file_or_a_line_and_pays_once(client, explained, place):
+    for question in ("What is the rate?", "what is  the rate?"):
+        found = client.get("/repos/shop/answer", params=place | {"question": question}).json()
+        assert found["statements"][0]["site"] == {"file": "src/price.ts", "line": 1}
+    assert len(explained) == 1
+
+
+@pytest.mark.parametrize("path", [".env.local", "src/untracked.ts", "../shop/src/price.ts"])
+def test_code_git_does_not_track_is_never_sent_to_the_ai(client, explained, path):
+    for place in ({"file": path}, {"file": path, "line": 1}):
+        assert client.get("/repos/shop/answer", params=place | {"question": "why?"}).status_code == 404
+    assert explained == []

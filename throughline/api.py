@@ -7,8 +7,10 @@ from threading import Lock
 
 from fastapi import FastAPI, HTTPException
 
+from throughline.ai import CannotAsk, ask_gemini
+from throughline.answer import answer, explain, gather_code
 from throughline.library import Library, Repo
-from throughline.question import CannotAsk, ask_gemini, pick_actions
+from throughline.question import pick_actions
 from throughline.ripple import find_ripple
 from throughline.trace import find_actions, find_trace, gather_facts
 
@@ -63,21 +65,41 @@ def create_app(library: Library) -> FastAPI:
 
     @app.get("/repos/{id}/ask")
     def ask(id: str, question: str) -> dict:
-        repo = repo_of(id)
+        """The actions a question is about."""
+        return asked(
+            repo_of(id), ("ask",), question, lambda q: {"actions": pick_actions(q, actions(id)["actions"], ask_gemini)}
+        )
+
+    @app.get("/repos/{id}/answer")
+    def answer_about(id: str, file: str, question: str, line: int | None = None) -> dict:
+        """The answer to a question about a file, or about one line and the function it is in."""
+        repo = repo_of(id) if line is None else checked(id, file, line)
+        source_of(repo, file)
+
+        def work(question: str) -> dict:
+            steps = trace(id, file, line)["steps"] if line else []
+            effects = ripple(id, file, line)["effects"] if line else []
+            lines = {path: repo.read(path).split("\n") for path in repo.files()}
+            code = gather_code(lines, repo.graph(), file, line, steps, effects)
+            return answer(question, file, line, code, lines, explain)
+
+        return asked(repo, ("answer", file, line), question, work)
+
+    def asked(repo: Repo, about: tuple, question: str, work: Callable[[str], dict]) -> dict:
+        """The AI's answer, paid for once. It works outside the lock, so waiting for the AI never holds up an analysis."""
         question = " ".join(question.split())
         if not question or len(question) > LONGEST_QUESTION:
             raise HTTPException(422, f"Ask a question of up to {LONGEST_QUESTION} characters.")
-        key = answer_key(repo, ("ask", question.lower()))
+        key = answer_key(repo, (*about, question.lower()))
         if known := answers.get(key):
             return known
-        found = actions(id)["actions"]
-        try:  # outside the lock, so waiting for the AI never holds up an analysis
-            answer = {"actions": pick_actions(question, found, ask_gemini)}
+        try:
+            result = work(question)
         except CannotAsk as error:
             raise HTTPException(503, str(error)) from None
         with one_at_a_time:
-            keep(key, answer)
-        return answer
+            keep(key, result)
+        return result
 
     @app.get("/repos/{id}/trace")
     def trace(id: str, file: str, line: int) -> dict:

@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from throughline import question
-from throughline.question import CannotAsk, pick_actions
+from throughline.ai import CannotAsk
+from throughline.question import pick_actions
 
 
 def action(name: str, label: str = "", reaches: tuple[str, ...] = ()) -> dict:
@@ -22,7 +22,7 @@ ACTIONS = [action("handleDelete"), action("handleSave", "Save", ("Adds to goals"
 
 
 def answering(text: str):
-    return lambda _: text
+    return lambda *_: text
 
 
 def test_returns_the_picked_actions_best_first():
@@ -32,7 +32,7 @@ def test_returns_the_picked_actions_best_first():
 def test_the_ai_sees_the_question_and_every_action_but_no_code():
     seen = []
 
-    def ask(prompt: str) -> str:
+    def ask(prompt: str, _schema: dict) -> str:
         seen.append(prompt)
         return '{"matches": []}'
 
@@ -59,68 +59,10 @@ def test_nothing_fitting_is_an_answer():
 
 
 def test_the_ai_is_not_asked_when_there_is_nothing_to_pick():
-    assert pick_actions("save", [], lambda _: pytest.fail("asked")) == []
+    assert pick_actions("save", [], lambda *_: pytest.fail("asked")) == []
 
 
 @pytest.mark.parametrize("text", ["", "sorry", "[]", '{"matches": "1"}', '{"matches": ["1"]}', '{"matches": [true]}'])
 def test_an_unreadable_answer_is_an_error_not_a_guess(text):
     with pytest.raises(CannotAsk):
         pick_actions("save", ACTIONS, answering(text))
-
-
-def test_without_a_key_it_says_what_to_do(monkeypatch):
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    with pytest.raises(CannotAsk, match="GEMINI_API_KEY"):
-        question.ask_gemini("hello")
-
-
-@pytest.mark.parametrize(("status", "words"), [(429, "limit"), (400, "could not answer"), (None, "could not answer")])
-def test_a_failure_is_explained_without_details(monkeypatch, status, words):
-    class Failing:
-        def __init__(self, **_):
-            self.interactions = self
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_):
-            pass
-
-        def create(self, **_):
-            error = RuntimeError("secret detail")
-            error.status_code = status  # type: ignore[attr-defined]
-            raise error
-
-    monkeypatch.setenv("GEMINI_API_KEY", "k")
-    monkeypatch.setattr(question.genai, "Client", Failing)
-    with pytest.raises(CannotAsk, match=words) as failure:
-        question.ask_gemini("hello")
-    assert "secret" not in str(failure.value)
-
-
-def test_the_client_stays_open_until_gemini_answers(monkeypatch):
-    """Why: the SDK closes a client as soon as nothing holds it, even while its request is being sent."""
-
-    class Interactions:
-        closed = False
-
-        def create(self, **_):
-            assert not self.closed
-            return type("Reply", (), {"output_text": "hi"})
-
-    class Client:
-        def __init__(self, **_):
-            self.interactions = Interactions()
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_):
-            self.interactions.closed = True
-
-        def __del__(self):
-            self.interactions.closed = True
-
-    monkeypatch.setenv("GEMINI_API_KEY", "k")
-    monkeypatch.setattr(question.genai, "Client", Client)
-    assert question.ask_gemini("hello") == "hi"
