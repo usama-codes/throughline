@@ -11,9 +11,7 @@ file and line and says why it is there.
 
 ![A change to one line of convex/goals.ts, followed through a hook to a button on the goals page](docs/images/ripple.png)
 
-**[Try the live demo](https://throughline-gray.vercel.app)** on three real repos,
-with nothing to install. It is slower than running it yourself, and each visitor
-can open 15 AI question pages in ten minutes.
+The live demo now runs the new version.
 
 > **Status: early.** Ripple, Trace and Ask all work. See [known limits](#known-limits).
 
