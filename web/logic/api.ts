@@ -19,12 +19,17 @@ export const getRipple = (repo: string, file: string, line: number) =>
   ask<Ripple>(`/repos/${encodeURIComponent(repo)}/ripple?${new URLSearchParams({ file, line: String(line) })}`);
 
 export const getActions = (repo: string) => ask<{ actions: Action[] }>(`/repos/${encodeURIComponent(repo)}/actions`);
-export const getTrace = (repo: string, file: string, line: number) =>
-  ask<Trace>(`/repos/${encodeURIComponent(repo)}/trace?${new URLSearchParams({ file, line: String(line) })}`);
+/** Cached for one page view: the list of steps and the diagram both need it. */
+export const getTrace = cache((repo: string, file: string, line: number) =>
+  ask<Trace>(`/repos/${encodeURIComponent(repo)}/trace?${new URLSearchParams({ file, line: String(line) })}`),
+);
 
-/** Cached for one page view: the list and the steps both need the answer, and asking twice costs twice. */
+/**
+ * Either actions the question is about, or an answer from the code.
+ * Cached for one page view: the list and the steps both need it, and asking twice costs twice.
+ */
 export const askQuestion = cache((repo: string, question: string) =>
-  ask<{ actions: Action[] }>(`/repos/${encodeURIComponent(repo)}/ask?${new URLSearchParams({ question })}`),
+  ask<{ actions: Action[]; answer: CodeAnswer | null }>(`/repos/${encodeURIComponent(repo)}/ask?${new URLSearchParams({ question })}`),
 );
 
 export type CodeAnswer = {

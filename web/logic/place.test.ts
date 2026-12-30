@@ -46,3 +46,9 @@ test("an example opens the place it is about", () => {
   const place = { file: "a.ts", line: 3 };
   expect(back(hrefToExample("shop", { question: "why?", ...place }))).toEqual({ ...place, about: place, ask: "why?" });
 });
+
+test("what is picked on the map is kept in the address", () => {
+  const address = new URL(hrefTo("shop", { page: "app/(a)/items/[id]/page.tsx" }), "http://x");
+  expect(readPlace(Object.fromEntries(address.searchParams))).toEqual({ page: "app/(a)/items/[id]/page.tsx" });
+  expect(readPlace({ table: "goals" })).toEqual({ table: "goals" });
+});

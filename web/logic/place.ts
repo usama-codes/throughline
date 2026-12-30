@@ -1,7 +1,17 @@
 import type { Site } from "./ripple";
 
 /** What the page shows, kept in the address so every view can be shared as a link. */
-export type Place = { file?: string; line?: number; change?: Site; trace?: Site; about?: About; ask?: string };
+export type Place = {
+  file?: string;
+  line?: number;
+  change?: Site;
+  trace?: Site;
+  about?: About;
+  ask?: string;
+  /** What is picked on the map: the file of a page, or the name of a table. */
+  page?: string;
+  table?: string;
+};
 
 /** What a question is about: one line and the function it is in, or a whole file. */
 export type About = { file: string; line?: number };
@@ -15,7 +25,7 @@ export function hrefToExample(repo: string, { question, file, line }: Example): 
 
 export type Query = Record<string, string | string[] | undefined>;
 
-export function hrefTo(repo: string, { file, line, change, trace, about, ask }: Place): string {
+export function hrefTo(repo: string, { file, line, change, trace, about, ask, page, table }: Place): string {
   const query = new URLSearchParams();
   if (file) query.set("file", file);
   if (line) query.set("line", String(line));
@@ -23,6 +33,8 @@ export function hrefTo(repo: string, { file, line, change, trace, about, ask }: 
   if (trace) query.set("trace", `${trace.file}:${trace.line}`);
   if (about) query.set("about", about.line ? `${about.file}:${about.line}` : about.file);
   if (ask) query.set("ask", ask);
+  if (page) query.set("page", page);
+  if (table) query.set("table", table);
   return `/${encodeURIComponent(repo)}?${query}`;
 }
 
@@ -34,6 +46,10 @@ export function readPlace(query: Query): Place {
   const ask = one("ask")?.trim();
   if (file) place.file = file;
   if (ask) place.ask = ask;
+  const page = one("page");
+  const table = one("table");
+  if (page) place.page = page;
+  if (table) place.table = table;
   if (line) place.line = line;
   const about = one("about");
   if (about) {

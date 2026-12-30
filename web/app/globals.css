@@ -355,6 +355,141 @@ ol {
   color: var(--muted);
 }
 
+/* Diagrams. Pink changes data or leads on; grey only reads. */
+.diagram {
+  margin-top: 1.5rem;
+  max-width: 52rem;
+}
+
+.diagram .scroll {
+  overflow-x: auto;
+}
+
+.diagram svg {
+  display: block;
+  width: 100%;
+  min-width: 38rem;
+}
+
+.diagram text {
+  font-size: 12.5px;
+  fill: var(--ink);
+}
+
+.diagram .lane {
+  font-weight: 700;
+  fill: var(--muted);
+}
+
+.diagram .at {
+  font: 11px var(--mono), monospace;
+  fill: var(--muted);
+}
+
+.diagram path {
+  fill: none;
+  stroke: var(--thread);
+  stroke-width: 2;
+}
+
+.diagram path.likely {
+  stroke-dasharray: 5 4;
+}
+
+.diagram path.reads {
+  stroke: var(--muted);
+  stroke-width: 1.2;
+  opacity: 0.5;
+}
+
+.map.focused path:not(.on) {
+  opacity: 0.08;
+}
+
+.map.focused path.on {
+  opacity: 1;
+}
+
+.map.focused .box:not(.on) {
+  opacity: 0.4;
+}
+
+.box {
+  outline-offset: 0;
+}
+
+.box rect {
+  fill: var(--ground);
+  stroke: var(--line);
+}
+
+.box:hover rect,
+.box:focus-visible rect,
+.box[aria-current] rect {
+  stroke: var(--thread);
+  stroke-width: 2;
+}
+
+.box.start rect,
+.box.start:hover rect {
+  fill: var(--thread);
+  stroke: var(--thread);
+}
+
+.box.start text {
+  fill: var(--surface);
+}
+
+.box.database rect {
+  stroke: var(--test);
+}
+
+.box.gap rect {
+  stroke-dasharray: 5 4;
+}
+
+.diagram figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.key::before {
+  content: "";
+  display: inline-block;
+  width: 1.25rem;
+  margin-right: 0.35rem;
+  vertical-align: middle;
+  border-top: 2px solid var(--thread);
+}
+
+.key.reads::before {
+  border-color: var(--muted);
+}
+
+.key {
+  margin-right: 0.75rem;
+}
+
+.chosen {
+  margin-top: 1.5rem;
+  font-weight: 700;
+}
+
+.chosen a {
+  margin-left: 0.5rem;
+  font-weight: 400;
+}
+
+.back {
+  margin-top: 1rem;
+}
+
+.asked {
+  margin-bottom: 0.75rem;
+  color: var(--muted);
+}
+
 /* Workspace */
 .workspace {
   height: 100dvh;
@@ -565,7 +700,7 @@ ol {
   margin: 1.25rem 0 0.75rem;
 }
 
-.start {
+.panel .start {
   display: block;
   padding: 0.75rem 1rem;
   border-radius: 8px;

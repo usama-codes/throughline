@@ -24,6 +24,11 @@ export async function TracePanel({ repo, trace, file, line }: Props) {
         <span>When {start.title}</span>
         <code>{start.code}</code>
       </Link>
+      {file && (
+        <Link href={hrefTo(repo, { trace })} prefetch={false} className="switch">
+          Show as a diagram
+        </Link>
+      )}
       <p className="summary">
         {rest.length ? "This happens, in order:" : "Nothing here reaches the network or a database."}
       </p>

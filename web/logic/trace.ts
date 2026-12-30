@@ -22,6 +22,9 @@ export type Action = {
   component: string;
   site: Site;
   reaches: string[];
+  /** Page files that can show it, and the database tables it uses. */
+  pages: string[];
+  tables: { name: string; changes: boolean }[];
 };
 
 const PLAIN = /^(for each of |later|after it is shown)/;

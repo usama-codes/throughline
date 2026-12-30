@@ -1,7 +1,7 @@
 import Form from "next/form";
 import Link from "next/link";
-import { getAnswer } from "@/logic/api";
-import { hrefTo, type About } from "@/logic/place";
+import { askQuestion, getAnswer, type CodeAnswer } from "@/logic/api";
+import { hrefTo, type About, type Place } from "@/logic/place";
 import { isSame, type Site } from "@/logic/ripple";
 import { Marks } from "./marks";
 
@@ -34,13 +34,42 @@ export async function AnswerPanel({ repo, about, ask, file, line }: Props) {
   const answer = await getAnswer(repo, about, ask);
   if (!answer.ok) return <p className="notice">{answer.message}</p>;
 
-  const { statements, dropped, missing, read } = answer.data;
-  const chosen: Site | null = file && line ? { file, line } : null;
-  const link = (site: Site) => hrefTo(repo, { ...site, about, ask });
+  return (
+    <>
+      <Marks
+        sites={answer.data.statements.map((s) => s.site)}
+        start={{ file: about.file, line: about.line ?? 0 }}
+        file={file}
+      />
+      <Statements repo={repo} answer={answer.data} place={{ about, ask }} chosen={file && line ? { file, line } : null} />
+    </>
+  );
+}
+
+/** The answer to a question about the whole repo, next to a file it cites. */
+export async function RepoAnswerPanel({ repo, ask, file, line }: { repo: string; ask: string; file: string; line?: number }) {
+  const reply = await askQuestion(repo, ask);
+  if (!reply.ok) return <p className="notice">{reply.message}</p>;
+  const { answer } = reply.data;
+  if (!answer) return null;
+  return (
+    <>
+      <Marks sites={answer.statements.map((s) => s.site)} start={{ file: "", line: 0 }} file={file} />
+      <p className="asked">You asked about the whole repo: “{ask}”</p>
+      <Statements repo={repo} answer={answer} place={{ ask }} chosen={line ? { file, line } : null} />
+    </>
+  );
+}
+
+type StatementsProps = { repo: string; answer: CodeAnswer; place: Place; chosen?: Site | null };
+
+/** What the AI said, each part with the line that shows it. *place* is kept in the links, so the answer stays open. */
+export function Statements({ repo, answer, place, chosen = null }: StatementsProps) {
+  const { statements, dropped, missing, read } = answer;
+  const link = (site: Site) => hrefTo(repo, { ...site, ...place });
 
   return (
     <>
-      <Marks sites={statements.map((s) => s.site)} start={{ file: about.file, line: about.line ?? 0 }} file={file} />
       <ol className="statements">
         {statements.map(({ text, site, code }, i) => (
           <li key={i} className="knot">

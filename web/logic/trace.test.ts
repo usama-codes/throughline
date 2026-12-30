@@ -18,6 +18,8 @@ test("an action is found by any words about it, in any order", () => {
     component: "GoalsPage",
     site: { file: "app/goals/page.tsx", line: 97 },
     reaches: ["Runs goals.create on Convex", "Adds to savingsGoals"],
+    pages: ["app/goals/page.tsx"],
+    tables: [{ name: "savingsGoals", changes: true }],
   };
   expect(matches(action, "create goal")).toBe(true);
   expect(matches(action, "")).toBe(true);
@@ -25,7 +27,7 @@ test("an action is found by any words about it, in any order", () => {
 });
 
 test("an action is titled by its function, or by its button when the function has no name", () => {
-  const base = { trigger: "onClick", component: "", site: { file: "a.tsx", line: 1 }, reaches: [] };
+  const base = { trigger: "onClick", component: "", site: { file: "a.tsx", line: 1 }, reaches: [], pages: [], tables: [] };
   expect(titleOf({ ...base, name: "handleSaveGoal", label: "common.save" })).toBe("handleSaveGoal");
   expect(titleOf({ ...base, name: "onClick on Button", label: "Delete" })).toBe("Delete");
   expect(titleOf({ ...base, name: "onChange on Toggle", label: "" })).toBe("onChange on Toggle");
