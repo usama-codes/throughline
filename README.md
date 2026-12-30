@@ -1,4 +1,7 @@
-# Throughline
+# Throughline (first version)
+
+> **Throughline has moved to [throughline-app](https://github.com/usama-codes/throughline-app),** a new version built on
+> Codeflow. It runs in the browser and its Ripple is far more accurate. This one is kept for its history.
 
 **Understand a TypeScript codebase by asking it questions, not by staring at a graph.**
 
