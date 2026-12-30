@@ -340,3 +340,32 @@ def test_a_function_given_to_unknown_code_only_likely_runs(repo, call, confidenc
         f'export function go() {{\n  {call}(() => ctx.db.insert("a", {{}}));\n}}\n',
     )
     assert repo.result("a.ts", "function go")["steps"][1]["confidence"] == confidence
+
+
+def test_an_action_names_the_pages_that_can_show_it(repo):
+    """Why: the map of a repo joins pages to tables, and most buttons are in components, not in the page itself."""
+    goals(repo, '    await createGoal("x");')
+    repo.file("list.tsx", 'import { Page as Form } from "./page";\nexport const List = () => <Form />;\n')
+    repo.file("app/goals/page.tsx", 'import { List } from "../../list";\nexport default () => <List />;\n')
+    repo.file("app/about/page.tsx", 'import type { List } from "../../list";\nexport default () => null;\n')
+    (action,) = [a for a in repo.actions() if a["trigger"] == "onClick"]
+    assert action["pages"] == ["app/goals/page.tsx"]
+
+
+def test_a_page_does_not_take_over_the_actions_of_a_page_it_imports(repo):
+    goals(repo, '    await createGoal("x");')
+    repo.file("app/one/page.tsx", 'import { Page } from "../../page";\nexport default () => <Page />;\n')
+    repo.file("app/two/page.tsx", 'import One from "../one/page";\nexport const x = One;\nexport default () => null;\n')
+    (action,) = [a for a in repo.actions() if a["trigger"] == "onClick"]
+    assert action["pages"] == ["app/one/page.tsx"]
+
+
+def test_an_action_says_which_tables_it_reads_and_which_it_changes(repo):
+    repo.file("node_modules/ctx/index.d.ts", "").file("convex/goals.ts", SERVER)
+    repo.file(
+        "app/page.tsx",
+        'import { api } from "../convex/_generated/api";\ndeclare const useQuery: any;\n'
+        "export default function Page() {\n  useQuery(api.goals.create);\n  return null;\n}\n",
+    )
+    (action,) = repo.actions()
+    assert (action["pages"], action["tables"]) == (["app/page.tsx"], [{"name": "goals", "changes": True}])

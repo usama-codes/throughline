@@ -436,17 +436,19 @@ function startAt(file, line) {
 // What people do on screen, pages opening, and server code that nothing on screen reaches.
 function actions() {
   const found = new Map(); // function -> action
-  const add = (fn, about) => {
+  const pages = pagesShowing();
+  const add = (fn, about, shownIn) => {
     if (!fn || found.has(fn)) return;
-    const reaches = reachedFrom(follow(fn).steps);
-    if (reaches.size) found.set(fn, { ...about, site: siteOf(nameNode(fn) || fn), reaches: [...reaches].slice(0, 12) });
+    const reaches = [...reachedFrom(follow(fn).steps)];
+    const more = { reaches: reaches.slice(0, 12), tables: tablesIn(reaches), pages: pages.get(shownIn) || [] };
+    if (reaches.length) found.set(fn, { ...about, site: siteOf(nameNode(fn) || fn), ...more });
   };
   for (const source of ourFiles()) {
     (function look(n) {
       if (ts.isJsxAttribute(n) && HANDLER.test(n.name.getText()) && n.initializer?.expression) {
         const { fn } = target(n.initializer.expression);
         const about = { name: "", label: labelOf(n.parent.parent), trigger: n.name.getText(), component: componentOf(n) };
-        if (fn) add(fn, { ...about, name: nameOf(fn) });
+        if (fn) add(fn, { ...about, name: nameOf(fn) }, source);
       }
       ts.forEachChild(n, look);
     })(source);
@@ -458,7 +460,7 @@ function actions() {
     const route = "/" + page[1].split("/").filter((part) => part && !/^\(.*\)$/.test(part)).join("/");
     const about = { name: page[2] === "page" ? `Open ${route}` : `Open any page under ${route}`, label: "", trigger: "page", component: "" };
     const value = exportedValue(file, "default");
-    add(value && ts.isFunctionLike(value) ? value : null, about);
+    add(value && ts.isFunctionLike(value) ? value : null, about, source);
   }
   const seen = new Set();
   for (const fn of found.keys()) reachedFrom(follow(fn).steps, seen);
@@ -476,6 +478,36 @@ function actions() {
     }
   }
   return [...found.values()];
+}
+
+// Each source file -> the pages and layouts that import it, directly or through other files.
+function pagesShowing() {
+  const shown = new Map();
+  for (const start of ourFiles()) {
+    const page = siteOf(start).file;
+    if (!PAGE.test(page)) continue;
+    const seen = new Set([start]);
+    for (const source of seen) { // a Set also visits what is added while looping
+      shown.set(source, [...(shown.get(source) || []), page]);
+      for (const n of source.statements) {
+        if (!n.moduleSpecifier || n.isTypeOnly || n.importClause?.isTypeOnly) continue;
+        const from = checker.getSymbolAtLocation(n.moduleSpecifier)?.declarations?.[0]?.getSourceFile();
+        if (from && isOurs(from.fileName) && !PAGE.test(siteOf(from).file)) seen.add(from);
+      }
+    }
+  }
+  return shown;
+}
+
+// From titles such as "Reads users" and "Adds to goals".
+function tablesIn(titles) {
+  const tables = new Map();
+  for (const title of titles) {
+    const [, verb, name] = title.match(/^(\w+) (?:to |from )?(\S+)$/) || [];
+    if (!name || verb === "Runs" || verb === "Sends") continue;
+    tables.set(name, tables.get(name) || !/^(Reads|Counts)$/.test(verb));
+  }
+  return [...tables].map(([name, changes]) => ({ name, changes }));
 }
 
 // Titles of the network and database steps; also notes in *seen* where each step leads.
