@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Code } from "@/components/code";
+import { Examples } from "@/components/examples";
 import { FileList } from "@/components/file-list";
 import { AnswerPanel, AskAbout } from "@/components/answer-panel";
 import { AskedTrace, Picked } from "@/components/asked";
@@ -91,6 +92,7 @@ async function Actions({ repo, ask }: { repo: string; ask?: string }) {
   if (!answer.ok) return <p className="notice">{answer.message}</p>;
   return (
     <ActionList key={ask} repo={repo} actions={answer.data.actions}>
+      {!ask && <Examples repo={repo} />}
       {ask && (
         <Suspense fallback={<p className="following" role="status">Finding what “{ask}” is about.</p>}>
           <Picked repo={repo} ask={ask} />

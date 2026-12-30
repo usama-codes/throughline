@@ -24,7 +24,7 @@ const RUNS_IT = /^(forEach|map|flatMap|filter|find|findIndex|some|every|reduce|s
 const HANDLER = /^(on[A-Z]|action$|formAction$)/;
 const AFTER_SHOWN = /^(useEffect|useLayoutEffect)$/;
 
-const code = openRepo(ts, repo, question.file);
+const code = openRepo(ts, repo, question.file, question.lines);
 const { program, checker, label, functionName, siteOf, isOurs, callAt } = code;
 const convexRefs = code.convexRefs();
 

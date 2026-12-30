@@ -13,7 +13,7 @@ const MAX_EFFECTS = 300;
 const TEST_FILE = /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[jt]sx?$/;
 
 const { openRepo } = require("./code.js");
-const code = openRepo(ts, repo, question.file);
+const code = openRepo(ts, repo, question.file, question.lines);
 const { service, program, checker, label, imported, functionName, siteOf, isOurs, nodeAt, callAt } = code;
 const convexCalls = new Map(); // "convex/goals.ts#create" -> its uses
 for (const [use, target] of code.convexRefs()) convexCalls.set(target, [...(convexCalls.get(target) || []), use]);
@@ -328,8 +328,8 @@ function schemaFieldUses(name) {
   const table = tableOfField(name);
   const uses = [];
   if (!table) return uses;
-  for (const source of program.getSourceFiles()) {
-    if (!isOurs(source.fileName) || !source.text.includes(label(name))) continue;
+  for (const source of code.ourSources()) {
+    if (!source.text.includes(label(name))) continue;
     (function look(n) {
       if (ts.isPropertyAccessExpression(n) && n.name.text === label(name)) {
         if (isDocumentOf(checker.getTypeAtLocation(n.expression), table, n)) uses.push(n.name);

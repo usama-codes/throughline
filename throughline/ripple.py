@@ -17,13 +17,21 @@ def find_ripple(repo: Path, graph: dict, file: str, line: int) -> dict:
     target = (repo / file).resolve()
     if not target.is_relative_to(repo) or not target.is_file():
         raise ValueError(f"{file} is not a file in this repo")
-    links = [
-        {
-            "handler": {"file": graph["nodes"][x["dst"]]["file"], "name": x["method"]},
-            "site": x["site"] | {"column": x["column"]},
-            "confidence": x["confidence"],
-            "reason": x["reason"],
-        }
-        for x in link_fetches(repo, graph)["links"]
-    ]
-    return run_script("ripple.js", repo, {"file": target.relative_to(repo).as_posix(), "line": line, "links": links})
+    return run_script(
+        "ripple.js", repo, find_links(repo, graph) | {"file": target.relative_to(repo).as_posix(), "line": line}
+    )
+
+
+def find_links(repo: Path, graph: dict) -> dict:
+    """The network links ripple.js needs, the same for every line."""
+    return {
+        "links": [
+            {
+                "handler": {"file": graph["nodes"][x["dst"]]["file"], "name": x["method"]},
+                "site": x["site"] | {"column": x["column"]},
+                "confidence": x["confidence"],
+                "reason": x["reason"],
+            }
+            for x in link_fetches(repo, graph)["links"]
+        ]
+    }

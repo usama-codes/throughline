@@ -17,8 +17,16 @@ export default async function Home() {
     <main className="home">
       <header>
         <p className="wordmark">Throughline</p>
-        <h1>If I change this line, what else is affected?</h1>
-        <p className="lead">Open a file, click a line, and follow the thread from there to everything it reaches.</p>
+        <h1>Understand a codebase by asking it questions</h1>
+        <p className="lead">Every answer is a short thread of steps, and every step opens the real line of code.</p>
+        <dl className="features">
+          <dt>What happens when a user creates a goal?</dt>
+          <dd>Trace follows the click through the code to the database.</dd>
+          <dt>If I change this line, what else is affected?</dt>
+          <dd>Ripple lists each place, and how the change gets there.</dd>
+          <dt>Why does it do this?</dt>
+          <dd>Ask about any line or file. Each part of the answer shows its line.</dd>
+        </dl>
         <h2>Choose a repo</h2>
         {!repos.ok ? (
           <p className="notice">{repos.message}</p>

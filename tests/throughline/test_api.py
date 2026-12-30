@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from throughline import api
+from throughline import api, live
 from throughline.library import Library
 
 
@@ -27,7 +27,7 @@ def repo(tmp_path: Path) -> Path:
 def client(tmp_path: Path, repo: Path) -> TestClient:
     library = Library(tmp_path / "home")
     library.add(repo, {"nodes": {}, "edges": []})
-    return TestClient(api.create_app(library))
+    return TestClient(api.create_app(library, live.Live()))
 
 
 def effect(file: str, line: int) -> dict:
@@ -69,7 +69,7 @@ def test_an_unknown_repo_is_not_found(client):
 
 def test_ripple_shows_the_code_on_each_affected_line(client, monkeypatch):
     answer = {"targets": ["rate"], "effects": [effect("src/price.ts", 2)], "complete": True}
-    monkeypatch.setattr(api, "find_ripple", lambda *_: answer)
+    monkeypatch.setattr(live, "find_ripple", lambda *_: answer)
     result = client.get("/repos/shop/ripple", params={"file": "src/price.ts", "line": 1}).json()
     assert result["targets"] == ["rate"]
     assert result["effects"][0]["code"] == "export const price = rate * 10;"
@@ -77,7 +77,7 @@ def test_ripple_shows_the_code_on_each_affected_line(client, monkeypatch):
 
 def test_ripple_hides_the_code_of_files_it_may_not_serve(client, monkeypatch):
     answer = {"targets": ["rate"], "effects": [effect("src/untracked.ts", 1)], "complete": True}
-    monkeypatch.setattr(api, "find_ripple", lambda *_: answer)
+    monkeypatch.setattr(live, "find_ripple", lambda *_: answer)
     result = client.get("/repos/shop/ripple", params={"file": "src/price.ts", "line": 1}).json()
     assert result["effects"][0]["code"] == ""
 
@@ -94,7 +94,7 @@ def test_the_same_question_is_worked_out_once(client, monkeypatch):
         asked.append(question)
         return {"targets": [], "effects": [], "complete": True}
 
-    monkeypatch.setattr(api, "find_ripple", answer)
+    monkeypatch.setattr(live, "find_ripple", answer)
     for _ in range(3):
         client.get("/repos/shop/ripple", params={"file": "src/price.ts", "line": 1})
     assert len(asked) == 1
@@ -114,7 +114,7 @@ def test_one_ripple_runs_at_a_time(client, monkeypatch):
             running -= 1
         return {"targets": [], "effects": [], "complete": True}
 
-    monkeypatch.setattr(api, "find_ripple", slow)
+    monkeypatch.setattr(live, "find_ripple", slow)
     asks = [
         threading.Thread(
             target=client.get, args=("/repos/shop/ripple",), kwargs={"params": {"file": "src/price.ts", "line": n}}
@@ -132,7 +132,7 @@ def test_a_failed_analysis_does_not_leak_details(client, monkeypatch):
     def fail(*_):
         raise RuntimeError("ripple.js failed: /home/someone/secret")
 
-    monkeypatch.setattr(api, "find_ripple", fail)
+    monkeypatch.setattr(live, "find_ripple", fail)
     answer = client.get("/repos/shop/ripple", params={"file": "src/price.ts", "line": 1})
     assert answer.status_code == 503
     assert "secret" not in answer.text
@@ -177,9 +177,9 @@ def test_lists_actions_and_follows_one(client, monkeypatch):
         return {"facts": True}
 
     step = {"site": {"file": "src/price.ts", "line": 2}, "title": "t", "depth": 0}
-    monkeypatch.setattr(api, "gather_facts", facts)
-    monkeypatch.setattr(api, "find_actions", lambda *_: {"actions": [{"name": "save"}]})
-    monkeypatch.setattr(api, "find_trace", lambda *_: {"steps": [step], "left_out": 1, "complete": True})
+    monkeypatch.setattr(live, "gather_facts", facts)
+    monkeypatch.setattr(live, "find_actions", lambda *_: {"actions": [{"name": "save"}]})
+    monkeypatch.setattr(live, "find_trace", lambda *_: {"steps": [step], "left_out": 1, "complete": True})
     assert client.get("/repos/shop/actions").json() == {"actions": [{"name": "save"}]}
     trace = client.get("/repos/shop/trace", params={"file": "src/price.ts", "line": 1}).json()
     assert trace["steps"][0]["code"] == "export const price = rate * 10;"
@@ -199,8 +199,8 @@ def asked(monkeypatch) -> list[str]:
         asked.append(question)
         return actions[:1]
 
-    monkeypatch.setattr(api, "gather_facts", lambda *_: {})
-    monkeypatch.setattr(api, "find_actions", lambda *_: {"actions": [{"name": "save"}, {"name": "delete"}]})
+    monkeypatch.setattr(live, "gather_facts", lambda *_: {})
+    monkeypatch.setattr(live, "find_actions", lambda *_: {"actions": [{"name": "save"}, {"name": "delete"}]})
     monkeypatch.setattr(api, "pick_actions", pick)
     return asked
 
@@ -243,9 +243,9 @@ def explained(monkeypatch) -> list[str]:
         prompts.append(prompt)
         return json.dumps({"statements": [{"text": "It is two.", "line": 1, "quote": "rate = 2"}], "missing": ""})
 
-    monkeypatch.setattr(api, "gather_facts", lambda *_: {})
-    monkeypatch.setattr(api, "find_trace", lambda *_: {"steps": [], "left_out": 0, "complete": True})
-    monkeypatch.setattr(api, "find_ripple", lambda *_: {"targets": [], "effects": [], "complete": True})
+    monkeypatch.setattr(live, "gather_facts", lambda *_: {})
+    monkeypatch.setattr(live, "find_trace", lambda *_: {"steps": [], "left_out": 0, "complete": True})
+    monkeypatch.setattr(live, "find_ripple", lambda *_: {"targets": [], "effects": [], "complete": True})
     monkeypatch.setattr(api, "explain", ask)
     return prompts
 

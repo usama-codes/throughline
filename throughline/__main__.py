@@ -1,6 +1,7 @@
-"""Throughline from the terminal: add a repo, serve the web app's API, or ask for a Ripple."""
+"""Throughline from the terminal: add a repo, serve the web app's API, save a demo, or ask for a Ripple."""
 
 import argparse
+import json
 import logging
 from pathlib import Path
 
@@ -8,7 +9,9 @@ import uvicorn
 
 from throughline.api import create_app
 from throughline.engine import analyse
+from throughline.freeze import freeze
 from throughline.library import Library, check_is_repo
+from throughline.live import Live
 from throughline.ripple import find_ripple
 
 
@@ -19,6 +22,10 @@ def main(argv: list[str] | None = None) -> None:
     add.add_argument("folder", type=Path)
     serve = commands.add_parser("serve", help="start the API the web app talks to")
     serve.add_argument("--port", type=int, default=8000)
+    save = commands.add_parser("freeze", help="save every answer about some repos in one file, for the demo")
+    save.add_argument("target", type=Path)
+    save.add_argument("repos", nargs="+")
+    save.add_argument("--examples", type=Path, help="questions to answer in advance, as JSON; these ask the AI")
     ripple = commands.add_parser("ripple", help="show what a change to one line could affect")
     ripple.add_argument("repo")
     ripple.add_argument("file")
@@ -30,7 +37,10 @@ def main(argv: list[str] | None = None) -> None:
     if args.command == "add":
         _add(library, args.folder)
     elif args.command == "serve":
-        uvicorn.run(create_app(library), host="127.0.0.1", port=args.port)
+        uvicorn.run(create_app(library, Live()), host="127.0.0.1", port=args.port)
+    elif args.command == "freeze":
+        examples = json.loads(args.examples.read_text()) if args.examples else []
+        freeze(library, args.repos, examples, args.target)
     else:
         _ripple(library, args.repo, args.file, args.line)
 

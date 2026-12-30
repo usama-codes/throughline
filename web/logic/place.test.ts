@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { hrefTo, readPlace } from "./place";
+import { hrefTo, hrefToExample, readPlace } from "./place";
 
 test("a link opens a place and keeps the change being followed", () => {
   const href = hrefTo("shop", { file: "app/(main)/[id]/page.tsx", line: 7, change: { file: "db.ts", line: 3 } });
@@ -38,4 +38,11 @@ test("a link keeps the question and the code it is about", () => {
   const about = { file: "a.ts", line: 4 };
   expect(back(hrefTo("shop", { file: "b.ts", line: 2, about, ask: "why?" }))).toEqual({ file: "b.ts", line: 2, about, ask: "why?" });
   expect(back(hrefTo("shop", { about: { file: "a.ts" }, ask: "why?" }))).toEqual({ about: { file: "a.ts" }, ask: "why?" });
+});
+
+test("an example opens the place it is about", () => {
+  const back = (href: string) => readPlace(Object.fromEntries(new URL(href, "http://x").searchParams));
+  expect(back(hrefToExample("shop", { question: "who?" }))).toEqual({ ask: "who?" });
+  const place = { file: "a.ts", line: 3 };
+  expect(back(hrefToExample("shop", { question: "why?", ...place }))).toEqual({ ...place, about: place, ask: "why?" });
 });

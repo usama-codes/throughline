@@ -1,14 +1,16 @@
 import "server-only";
 import { cache } from "react";
 import type { Ripple, Site } from "./ripple";
-import type { About } from "./place";
+import type { About, Example } from "./place";
 import type { Action, Trace } from "./trace";
 
 export type Repo = { id: string; name: string; files: number };
 export type Answer<T> = { ok: true; data: T } | { ok: false; message: string };
 
 const API = process.env.THROUGHLINE_API ?? "http://127.0.0.1:8000";
+const SECRET = process.env.THROUGHLINE_SECRET ?? ""; // proves to a public API that the question comes from this site
 
+export const getExamples = (repo: string) => ask<Example[]>(`/repos/${encodeURIComponent(repo)}/examples`);
 export const getRepos = () => ask<Repo[]>("/repos");
 export const getFiles = (repo: string) => ask<string[]>(`/repos/${encodeURIComponent(repo)}/files`);
 export const getFile = (repo: string, path: string) =>
@@ -41,7 +43,7 @@ export const getAnswer = (repo: string, { file, line }: About, question: string)
 async function ask<T>(path: string): Promise<Answer<T>> {
   let response: Response;
   try {
-    response = await fetch(API + path, { cache: "no-store" });
+    response = await fetch(API + path, { cache: "no-store", headers: { "x-throughline-secret": SECRET } });
   } catch {
     return { ok: false, message: "The analysis service is not running. Start it with: uv run throughline serve" };
   }

@@ -9,7 +9,7 @@ const mono = Red_Hat_Mono({ subsets: ["latin"], variable: "--mono" });
 
 export const metadata: Metadata = {
   title: { default: "Throughline", template: "%s · Throughline" },
-  description: "Pick a line of code and see what a change there could affect.",
+  description: "Understand a TypeScript codebase by asking it questions. Every step links to the real line of code.",
 };
 
 export default function Layout({ children }: { children: ReactNode }) {

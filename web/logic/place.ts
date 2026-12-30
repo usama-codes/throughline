@@ -6,6 +6,13 @@ export type Place = { file?: string; line?: number; change?: Site; trace?: Site;
 /** What a question is about: one line and the function it is in, or a whole file. */
 export type About = { file: string; line?: number };
 
+/** A question worth trying first: about what people do in the app, or about a place in its code. */
+export type Example = { question: string; file?: string; line?: number };
+
+export function hrefToExample(repo: string, { question, file, line }: Example): string {
+  return hrefTo(repo, { ask: question, ...(file && { file, line, about: { file, line } }) });
+}
+
 export type Query = Record<string, string | string[] | undefined>;
 
 export function hrefTo(repo: string, { file, line, change, trace, about, ask }: Place): string {

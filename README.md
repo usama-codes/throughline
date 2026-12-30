@@ -90,6 +90,10 @@ else works without a key.
 
 Or stay in the terminal: `uv run throughline ripple <repo> convex/goals.ts 148`
 
+To put a demo online without the engine, save every answer in one file first:
+`uv run throughline freeze demo.db <repo>...`. See
+[0009](docs/decisions/0009-demo.md).
+
 The analysed repo is only read. Its code is never run.
 
 ## Built on CodeBoarding
@@ -101,6 +105,7 @@ Throughline is a fork of [CodeBoarding](https://github.com/CodeBoarding/CodeBoar
 |---|---|
 | The analysis engine: finds functions and who calls whom | `throughline/`: network links, database steps, Ripple, Trace, Ask, the API |
 | Everything outside the folders on the right | `web/`: the web app |
+| | `demo/`: the public demo's API |
 | | `evals/`: answer keys and scoring |
 | | `feasibility/`, `tests/throughline/`, `docs/decisions/` |
 

@@ -15,6 +15,15 @@ class Repo:
     root: Path
     graph_file: Path
 
+    @property
+    def name(self) -> str:
+        return self.root.name
+
+    @property
+    def version(self) -> int:
+        """Changes when the repo is analysed again."""
+        return self.graph_file.stat().st_mtime_ns
+
     def files(self) -> list[str]:
         """Source files git tracks, so secrets such as .env.local are never listed or served."""
         tracked = _git(self.root, "ls-files", "-z").split("\0")

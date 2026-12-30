@@ -4,10 +4,12 @@ const fs = require("fs");
 const path = require("path");
 const { projectOf } = require("./project.js");
 
-exports.openRepo = function (ts, repo, file) {
+// *lines*: questions about many files, so *file* only says which project to open.
+exports.openRepo = function (ts, repo, file, lines = []) {
   const start = path.join(repo, file);
+  const isMixed = lines.some(([other]) => other !== file);
   const project = projectOf(ts, repo, file);
-  const files = [...new Set([start, ...project.files])];
+  const files = [...new Set([...(isMixed ? [] : [start]), ...project.files])];
   const service = ts.createLanguageService({
     getCompilationSettings: () => project.options,
     getScriptFileNames: () => files,
@@ -23,12 +25,18 @@ exports.openRepo = function (ts, repo, file) {
   });
   const program = service.getProgram();
   const checker = program.getTypeChecker();
-  return { service, program, checker, label, imported, functionName, siteOf, isOurs, nodeAt, callAt, convexRefs, answerEach };
+  return { service, program, checker, label, imported, functionName, siteOf, isOurs, nodeAt, callAt, convexRefs, answerEach, ourSources };
+
+  // Sorted, because TypeScript lists the file asked about first, and answers should not depend on that.
+  function ourSources() {
+    const ours = program.getSourceFiles().filter((source) => isOurs(source.fileName));
+    return ours.sort((a, b) => (a.fileName < b.fileName ? -1 : 1));
+  }
 
   // Answers many questions with the repo opened once. `null` for a file outside this project: asked about on its own,
   // that file would be added to the project, which could change the answer.
   function answerEach(lines, answer) {
-    const known = new Set([start, ...project.files]);
+    const known = new Set(files);
     for (const [file, line] of lines) {
       const inside = known.has(path.join(repo, file));
       // Not process.stdout: when the reader is slow, that keeps every answer in memory until the end.
@@ -87,8 +95,8 @@ exports.openRepo = function (ts, repo, file) {
   // Every `api.goals.create` in the repo, with what it names: "convex/goals.ts#create".
   function convexRefs() {
     const calls = new Map();
-    for (const source of program.getSourceFiles()) {
-      if (!isOurs(source.fileName) || !/_generated\/api/.test(source.text)) continue;
+    for (const source of ourSources()) {
+      if (!/_generated\/api/.test(source.text)) continue;
       (function look(n) {
         const parts = [];
         let inner = n;
