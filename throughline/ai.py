@@ -19,7 +19,7 @@ class CannotAsk(Exception):
     """The AI could not be asked. The message is safe to show to anyone."""
 
 
-def ask_gemini(prompt: str, schema: dict, model: str = MODEL, thinking: str = "minimal", seconds: float = 12) -> str:
+def ask_gemini(prompt: str, schema: dict, model: str = MODEL, thinking: str = "minimal", seconds: float = 30) -> str:
     """The model's reply, as JSON text in the shape of *schema*. When Gemini is busy, it is asked once more."""
     key = os.getenv("GEMINI_API_KEY")
     if not key:

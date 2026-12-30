@@ -73,7 +73,7 @@ export default async function RepoPage({ params, searchParams }: Props) {
         {about && ask ? (
           <Suspense
             key={`${about.file}:${about.line}:${ask}`}
-            fallback={<p className="following" role="status">Finding the connected code, then asking. This can take 10 seconds.</p>}
+            fallback={<p className="following" role="status">Finding the connected code, then asking. This can take half a minute.</p>}
           >
             <AnswerPanel repo={repo} about={about} ask={ask} file={file} line={line} />
           </Suspense>
@@ -93,7 +93,7 @@ export default async function RepoPage({ params, searchParams }: Props) {
             <RepoAnswerPanel repo={repo} ask={ask} file={file} line={line} />
           </Suspense>
         ) : ask ? (
-          <Suspense key={ask} fallback={<p className="following">Finding what your question is about.</p>}>
+          <Suspense key={ask} fallback={<p className="following">Asking. This can take half a minute.</p>}>
             <AskedTrace repo={repo} ask={ask} />
           </Suspense>
         ) : (
@@ -129,7 +129,7 @@ async function Actions({ repo, ask, page, table }: ActionsProps) {
     <ActionList key={ask} repo={repo} actions={shown} title={title}>
       {!ask && <Examples repo={repo} />}
       {ask && (
-        <Suspense fallback={<p className="following" role="status">Finding what “{ask}” is about.</p>}>
+        <Suspense fallback={<p className="following" role="status">Finding the answer to “{ask}”. This can take half a minute.</p>}>
           <Picked repo={repo} ask={ask} />
         </Suspense>
       )}

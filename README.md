@@ -57,12 +57,17 @@ compared with what the tool found.
 | | lost-and-found-app (Mongoose) | 80/80 | 0 | 0 |
 | | a16z-infra/ai-town (Convex) | 106/106 | 0 | 0 |
 
-**Plain-English questions:** the AI's first pick was right for 24 of 24 questions
-over three repos; matching words without AI got 8. We wrote the questions
-ourselves, so expect less from other people's.
+**Questions about what happens:** the AI's first pick was the right action for 21 of
+24 questions over three repos; matching words without AI got 8.
 
-**Ask:** 10 of 10 on questions written after the instructions were final, and 13 of
-14 on the ones used to tune them. Also our own questions.
+**Questions about a whole repo:** 24 of 26 answers cited a file that holds the
+answer. Search by meaning, which we tried first, got 10 of 14 where this got 14.
+See [0010](docs/decisions/0010-ask-anything.md).
+
+**Questions about one place in the code:** 10 of 10 on questions written after the
+instructions were final, and 13 of 14 on the ones used to tune them.
+
+We wrote all these questions ourselves, so expect less from other people's.
 
 The scores in the table are **after** fixing what the first runs got wrong, so expect
 lower ones on new repos. The first runs' mistakes are in

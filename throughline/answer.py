@@ -22,7 +22,7 @@ MOST_LINES_OF_FILES = 2000  # sent for a question about the whole repo
 MOST_OF_ONE_FILE = 800
 LEAST_OF_ONE_FILE = 50  # less than this is not worth sending
 NEAR = 2  # how many steps away a use may be
-explain = partial(ask_gemini, thinking="low", seconds=20)  # harder than picking from a list, so it gets more of both
+explain = partial(ask_gemini, thinking="low")  # harder than picking from a list
 
 Lines = dict[str, list[str]]
 
